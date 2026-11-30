@@ -3610,6 +3610,7 @@
 #include "code\modules\spells\spell_types\wizard\invoked_single_target\raise_deadite.dm"
 #include "code\modules\spells\spell_types\wizard\invoked_single_target\silence.dm"
 #include "code\modules\spells\spell_types\wizard\invoked_single_target\transform.dm"
+#include "code\modules\spells\spell_types\wizard\kinesis\breach.dm"
 #include "code\modules\spells\spell_types\wizard\kinesis\crush.dm"
 #include "code\modules\spells\spell_types\wizard\kinesis\gravity.dm"
 #include "code\modules\spells\spell_types\wizard\kinesis\kinetic_burst.dm"
