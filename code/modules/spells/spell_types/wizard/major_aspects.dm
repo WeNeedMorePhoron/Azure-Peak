@@ -180,13 +180,15 @@
 	)
 	fixed_spells = list(
 		/datum/action/cooldown/spell/breach,
-		/datum/action/cooldown/spell/telegraphed_strike/kinetic_burst,
+		/datum/action/cooldown/spell/kinetic_pulse,
+		/datum/action/cooldown/spell/empower_ally,
+		/datum/action/cooldown/spell/augment_buff/restore_defense/kinesis,
 		/datum/action/cooldown/spell/arcyne_forge,
 		/datum/action/cooldown/spell/levitation,
 	)
 	variants = list(
 		"mastery" = list(
-			VARIANT_ADDITIVE =/datum/action/cooldown/spell/mass_crush,
+			VARIANT_ADDITIVE =/datum/action/cooldown/spell/bombardment,
 		),
 	)
 

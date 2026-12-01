@@ -16,6 +16,7 @@
 	cooldown_time = 30 SECONDS
 
 	point_cost = 1
+	exclusive_group = "restore_defense"
 
 /datum/action/cooldown/spell/augment_buff/restore_defense/cast(atom/cast_on)
 	. = ..()
@@ -31,10 +32,13 @@
 		target.remove_status_effect(/datum/status_effect/debuff/exposed)
 	if(target.has_status_effect(/datum/status_effect/debuff/vulnerable))
 		target.remove_status_effect(/datum/status_effect/debuff/vulnerable)
-	if(target.has_status_effect(/datum/status_effect/debuff/feinted))
-		target.remove_status_effect(/datum/status_effect/debuff/feinted)
 
 	target.balloon_alert_to_viewers("<font color='[spell_color]'>guarded!</font>")
 	target.visible_message(span_warning("[target] 's defenses are reinforced!"), span_notice("My defense snaps back into place."))
 	to_chat(caster, span_notice("I shore up [target]'s defenses, clearing their openings."))
 	return TRUE
+
+/datum/action/cooldown/spell/augment_buff/restore_defense/kinesis
+	spell_color = GLOW_COLOR_KINESIS
+	attunement_school = ASPECT_NAME_KINESIS
+	cooldown_time = 20 SECONDS

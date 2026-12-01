@@ -2,7 +2,7 @@
 	button_icon = 'icons/mob/actions/mage_kinesis.dmi'
 	name = "Breach"
 	expose_caster_on_deflect = FALSE
-	desc = "Surrounds a 3x3 area with kinetic force. After a moment, force bursts up from the ground, striking at everyone."
+	desc = "Surrounds a 3x3 area with kinetic force. After a moment, force bursts up from the ground, striking at everyone and leaving them Vulnerable."
 	button_icon_state = "crush"
 	sound = 'sound/magic/repulse.ogg'
 	spell_color = GLOW_COLOR_KINESIS
@@ -37,6 +37,7 @@
 	impact_radius = 1
 	var/fuse_time = 1.5 SECONDS
 	var/breach_damage = SPELL_DMG(80)
+	var/vulnerable_duration = 2 SECONDS
 
 /datum/action/cooldown/spell/breach/cast(atom/cast_on)
 	. = ..()
@@ -57,19 +58,23 @@
 			continue
 		new /obj/effect/temp_visual/telegraph/breach(T, fuse_time)
 	playsound(center, 'sound/magic/gravity.ogg', 60, TRUE, soundping = FALSE)
-	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(breach_detonate), center, H, impact_radius, breach_damage, src, name), fuse_time)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(breach_detonate), center, H, impact_radius, breach_damage, vulnerable_duration, src, name), fuse_time)
 	return TRUE
 
 /datum/action/cooldown/spell/breach/get_impact_turfs(atom/center)
 	return get_visible_area_turfs(get_turf(center), impact_radius)
 
-/proc/breach_detonate(turf/epicenter, mob/living/carbon/human/caster, radius, damage, datum/action/cooldown/spell/guard_source, spell_name)
+/proc/breach_detonate(turf/epicenter, mob/living/carbon/human/caster, radius, damage, vulnerable_duration, datum/action/cooldown/spell/guard_source, spell_name, list/struck)
 	if(!epicenter)
 		return
 	playsound(epicenter, 'sound/magic/repulse.ogg', 100, TRUE, soundping = FALSE)
 	for(var/turf/T as anything in get_visible_area_turfs(epicenter, radius))
 		new /obj/effect/temp_visual/kinetic_blast(T)
 		for(var/mob/living/L in T.contents)
+			if(struck)
+				if(L in struck)
+					continue
+				struck += L
 			if(L.anti_magic_check())
 				L.visible_message(span_warning("The arcyne force dissipates around [L]!"))
 				playsound(T, 'sound/magic/magic_nulled.ogg', 100)
@@ -85,6 +90,8 @@
 			else
 				L.adjustBruteLoss(SPELL_DMG_VS(L, damage))
 				SEND_SIGNAL(L, COMSIG_ATOM_WAS_ATTACKED, caster, damage)
+			if(vulnerable_duration)
+				L.apply_status_effect(/datum/status_effect/debuff/vulnerable, vulnerable_duration)
 			to_chat(L, span_userdanger("Force bursts up beneath me!"))
 			new /obj/effect/temp_visual/spell_impact(get_turf(L), GLOW_COLOR_KINESIS, SPELL_IMPACT_MEDIUM)
 
