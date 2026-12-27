@@ -417,7 +417,7 @@
 					if(choice in relevant_virtue.picked_choices)
 						subchoices.Remove(choice)
 				var/result = tgui_input_list(user, "What strength shall you wield?", "VIRTUES", subchoices)
-				if(result)
+				if(result && !(result in relevant_virtue.picked_choices) && length(relevant_virtue.picked_choices) < relevant_virtue.max_choices)
 					var/old = relevant_virtue.picked_choices.Join(", ")
 					relevant_virtue.picked_choices.Add(result)
 					verbose_pref_log_change(user, "notice", "[relevant_virtue.name] strength added", old, relevant_virtue.picked_choices.Join(", "))

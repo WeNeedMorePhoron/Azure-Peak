@@ -248,7 +248,7 @@ GLOBAL_LIST_EMPTY(virtues)
 
 	var/tricost = 0
 	if(LAZYLEN(extra_choices))
-		for(var/i in 1 to amount_picked)
+		for(var/i in 1 to min(amount_picked, length(choice_costs)))
 			tricost += choice_costs[i]
 	data["tricost"] = tricost
 

@@ -452,9 +452,13 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 
 	if(length(virtue_choices))
 		virtue.picked_choices = virtue_choices & virtue.extra_choices
+		if(length(virtue.picked_choices) > virtue.max_choices)
+			virtue.picked_choices.Cut(virtue.max_choices + 1)
 
 	if(length(virtuetwo_choices))
 		virtuetwo.picked_choices = virtuetwo_choices & virtuetwo.extra_choices
+		if(length(virtuetwo.picked_choices) > virtuetwo.max_choices)
+			virtuetwo.picked_choices.Cut(virtuetwo.max_choices + 1)
 
 	virtue.on_load()
 	virtuetwo.on_load()
