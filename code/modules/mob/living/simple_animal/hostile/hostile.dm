@@ -98,12 +98,16 @@
 		var/obj/item/ammo_casing/casing = new casingtype(startloc)
 		playsound(src, projectilesound, 100, TRUE)
 		apply_ranged_accuracy(casing.BB)
+		if(casing.BB && isliving(targeted_atom))
+			casing.BB.aimed_mob = targeted_atom
 		var/atom/aim_at = locked_turf ? get_ranged_lead_turf(targeted_atom, locked_turf, casing.BB?.speed) : targeted_atom
 		casing.fire_casing(aim_at || targeted_atom, src, null, null, null, ran_zone(), 0,	src)
 	else if(projectiletype)
 		var/obj/projectile/P = new projectiletype(startloc)
 		playsound(src, projectilesound, 100, TRUE)
 		apply_ranged_accuracy(P)
+		if(isliving(targeted_atom))
+			P.aimed_mob = targeted_atom
 		var/atom/aim_at = locked_turf ? get_ranged_lead_turf(targeted_atom, locked_turf, P.speed) : targeted_atom
 		if(!aim_at)
 			aim_at = targeted_atom

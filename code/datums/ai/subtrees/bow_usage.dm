@@ -484,5 +484,8 @@
 	var/bonus_spread = 0
 	if(!HAS_TRAIT(pawn, TRAIT_CONJURED_SUMMON))
 		bonus_spread = ARCHER_NPC_BASE_SPREAD + (max(0, ARCHER_NPC_SPREAD_BASELINE - pawn.STAPER) * ARCHER_NPC_SPREAD_PER_POINT)
+	var/obj/projectile/loosed = bow.chambered?.BB
+	if(loosed && isliving(target))
+		loosed.aimed_mob = target
 	bow.process_fire(aim_at, pawn, TRUE, null, "", bonus_spread)
 	bow.npc_force_arc = FALSE

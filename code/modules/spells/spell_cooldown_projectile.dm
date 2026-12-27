@@ -29,6 +29,7 @@
 	var/cardinal_aim = FALSE
 	/// Where the target was when the spell was cast. Used for NPC lead aiming.
 	var/turf/aim_locked_turf
+	var/mob/living/aim_locked_mob
 
 /datum/action/cooldown/spell/projectile/generate_wiki_html(mob/user)
 	if(!displayed_damage && projectile_type)
@@ -71,10 +72,13 @@
 		var/mob/living/caster = owner
 		var/obj/projectile/active_type = active_projectile_type()
 		var/datum/npc_tactics/tactics = caster.get_npc_tactics()
+		if(isliving(target))
+			aim_locked_mob = target
 		target = caster.get_ranged_lead_turf(target, aim_locked_turf, initial(active_type.speed), caster.STAINT, tactics.spell_aim_error) || target
 
 	fire_projectile(target)
 	aim_locked_turf = null
+	aim_locked_mob = null
 	return TRUE
 
 /datum/action/cooldown/spell/projectile/proc/active_projectile_type()
@@ -100,6 +104,7 @@
 	to_fire.fired_from = get_turf(user)
 	to_fire.def_zone = user.zone_selected
 	to_fire.source_spell = src
+	to_fire.aimed_mob = aim_locked_mob
 
 	// Propagate spell impact intensity to the projectile
 	if(istype(to_fire, /obj/projectile/magic))

@@ -165,6 +165,7 @@
 	var/poisonamount
 	var/poisonfeel
 
+	var/mob/living/aimed_mob
 	var/aim_peak = 0
 	/// Flat aim modifier from the ammo itself, added on top of aim_peak
 	var/aim_mod = 0
@@ -844,6 +845,8 @@
 /obj/projectile/proc/can_hit_target(atom/target, list/passthrough, direct_target = FALSE, ignore_loc = FALSE)
 	if(QDELETED(target))
 		return FALSE
+	if(target == aimed_mob)
+		direct_target = TRUE
 	if(!isliving(target))
 		if(direct_target)
 			testing("DIRECT TARGET")
@@ -983,6 +986,7 @@
 	firer = null
 	fired_from = null
 	original = null
+	aimed_mob = null
 	starting = null
 	STOP_PROCESSING(SSprojectiles, src)
 	cleanup_beam_segments()
