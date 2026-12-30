@@ -107,9 +107,6 @@
 
 	var/can_random = TRUE
 
-	//is the job required for game progression
-	var/required = FALSE
-
 	/// Some jobs have unique combat mode music, because why not?
 	var/cmode_music
 

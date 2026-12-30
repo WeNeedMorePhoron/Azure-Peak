@@ -385,41 +385,6 @@ SUBSYSTEM_DEF(job)
 	return TRUE
 
 
-//This proc is called before the level loop of DivideOccupations() and will try to select a head, ignoring ALL non-head preferences for every level until
-//it locates a head or runs out of levels to check
-//This is basically to ensure that there's atleast a few heads in the round
-/datum/controller/subsystem/job/proc/FillHeadPosition()
-	for(var/level in level_order)
-		for(var/noble_position in GLOB.noble_positions)
-			var/datum/job/job = GetJob(noble_position)
-			if(!job)
-				continue
-			if(job.current_positions >= job.spawn_positions)
-				continue
-			var/list/candidates = FindOccupationCandidates(job, level)
-			if(!candidates.len)
-				continue
-			var/mob/dead/new_player/candidate = pick(candidates)
-			if(AssignRole(candidate, noble_position))
-				return 1
-	return 0
-
-
-//This proc is called at the start of the level loop of DivideOccupations() and will cause head jobs to be checked before any other jobs of the same level
-//This is also to ensure we get as many heads as possible
-/datum/controller/subsystem/job/proc/CheckHeadPositions(level)
-	for(var/noble_position in GLOB.noble_positions)
-		var/datum/job/job = GetJob(noble_position)
-		if(!job)
-			continue
-		if(job.current_positions >= job.spawn_positions)
-			continue
-		var/list/candidates = FindOccupationCandidates(job, level)
-		if(!candidates.len)
-			continue
-		var/mob/dead/new_player/candidate = pick(candidates)
-		AssignRole(candidate, noble_position)
-
 /datum/controller/subsystem/job/proc/FillAIPosition()
 	var/ai_selected = 0
 	var/datum/job/job = GetJob("AI")
@@ -457,7 +422,7 @@ SUBSYSTEM_DEF(job)
  *	fills var "assigned_role" for all ready players.
  *	This proc must not have any side effect besides of modifying "assigned_role".
  **/
-/datum/controller/subsystem/job/proc/DivideOccupations(list/required_jobs)
+/datum/controller/subsystem/job/proc/DivideOccupations()
 	//Setup new player list and get the jobs list
 	JobDebug("Running DO")
 	roll_outcomes = list()
@@ -472,7 +437,7 @@ SUBSYSTEM_DEF(job)
 
 	JobDebug("DO, Len: [unassigned.len]")
 	if(unassigned.len == 0)
-		return validate_required_jobs(required_jobs)
+		return TRUE
 
 	//Scale number of open security officer slots to population
 //	setup_officer_positions()
@@ -500,12 +465,6 @@ SUBSYSTEM_DEF(job)
 //		AssignRole(player, SSjob.overflow_role)
 //		overflow_candidates -= player
 //	JobDebug("DO, AC1 end")
-
-	//Select one head
-	JobDebug("DO, Running Head Check")
-//	FillHeadPosition()
-	do_required_jobs()
-	JobDebug("DO, Head Check end")
 
 	//Check for an AI
 //	JobDebug("DO, Running AI Check")
@@ -535,9 +494,6 @@ SUBSYSTEM_DEF(job)
 
 	// Loop through all levels from high to low
 	for(var/level in level_order)
-		//Check the head jobs first each level
-//		CheckHeadPositions(level)
-
 		// Loop through all unassigned players
 		for(var/mob/dead/new_player/player in unassigned)
 			if(PopcapReached())
@@ -579,7 +535,7 @@ SUBSYSTEM_DEF(job)
 //			if(!AssignRole(player, SSjob.overflow_role)) //If everything is already filled, make them an assistant
 //				return FALSE //Living on the edge, the forced antagonist couldn't be assigned to overflow role (bans, client age) - just reroll
 
-	return validate_required_jobs(required_jobs)
+	return TRUE
 
 /datum/controller/subsystem/job/proc/can_roll_job(mob/dead/new_player/player, datum/job/job)
 	if(is_banned_from(player.ckey, job.title))
@@ -650,103 +606,6 @@ SUBSYSTEM_DEF(job)
 
 	return TRUE
 
-
-/datum/controller/subsystem/job/proc/do_required_jobs()
-	var/amt_picked = 0
-	var/require = list()
-	for(var/datum/job/job in occupations)
-		if(job.required)
-			require += job
-	for(var/datum/job/job in require)
-		for(var/level in level_order)
-			if(job.current_positions >= 1)
-				break
-			var/list/candidates = list()
-			for(var/mob/dead/new_player/player in unassigned)
-				if(player.client.prefs.job_preferences[job.title] != level)
-					continue
-
-				if(is_banned_from(player.ckey, job.title))
-					continue
-
-				if(QDELETED(player))
-					break
-
-				if(!job.player_old_enough(player.client))
-					continue
-
-				if(job.required_playtime_remaining(player.client))
-					continue
-
-				if(player.mind && (job.title in player.mind.restricted_roles))
-					continue
-
-				if(length(job.forbidden_races) && (player.client.prefs.pref_species.type in job.forbidden_races))
-					continue
-
-				if(length(job.allowed_patrons) && !(player.client.prefs.selected_patron?.type in job.allowed_patrons))
-					continue
-
-				if(length(job.get_restricted_virtue_names(player.client.prefs)))
-					continue
-
-				if(length(job.get_quirk_job_lock_names(player.client.prefs)))
-					continue
-
-				if(length(job.vice_restrictions))
-					var/has_restricted_vice = FALSE
-					for(var/flaw_type in player.client.prefs.charflaws)
-						if(flaw_type in job.vice_restrictions)
-							has_restricted_vice = TRUE
-							break
-					if(has_restricted_vice)
-						continue
-				if(job.prefs_all_subclasses_restricted(player.client))
-					continue
-
-				#ifdef USES_PQ
-				if(job.below_min_pq(player.ckey) && level != JP_LOW) //since its required people on low can roll for it
-					continue
-				#endif
-
-				if(CONFIG_GET(flag/usewhitelist))
-					if(job.whitelist_req && (!player.client.whitelisted()))
-						continue
-
-				if(length(job.allowed_ages) && !(player.client.prefs.age in job.allowed_ages))
-					continue
-
-				if(length(job.allowed_sexes) && !(player.client.prefs.gender in job.allowed_sexes))
-					continue
-
-				if(!job.special_job_check(player))
-					continue
-
-				candidates += player
-
-			if(!length(candidates))
-				continue
-			// We only need 1 person for the required job, the rest can use the normal system
-			var/list/winners = level == JP_HIGH ? pick_roll_winners(candidates, 1) : candidates
-			AssignRole(winners[1], job.title)
-			amt_picked++
-	return amt_picked
-
-/datum/controller/subsystem/job/proc/validate_required_jobs(list/required_jobs)
-	if(!required_jobs.len)
-		return TRUE
-	for(var/required_group in required_jobs)
-		var/group_ok = TRUE
-		for(var/rank in required_group)
-			var/datum/job/J = GetJob(rank)
-			if(!J)
-				return FALSE
-			if(J.current_positions < required_group[rank])
-				group_ok = FALSE
-				break
-		if(group_ok)
-			return TRUE
-	return FALSE
 
 //We couldn't find a job from prefs for this guy.
 /datum/controller/subsystem/job/proc/HandleUnassigned(mob/dead/new_player/player)
