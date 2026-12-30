@@ -84,7 +84,6 @@ SUBSYSTEM_DEF(ticker)
 	var/roundend_epilogue
 	/// TRUE once a ruler has been assigned at least once (distinguishes "never had a ruler" from "ruler got qdeleted")
 	var/had_ruler = FALSE
-	var/failedstarts = 0
 	var/list/manualmodes = list()
 
 	var/gamemode_voted = FALSE
@@ -192,16 +191,11 @@ SUBSYSTEM_DEF(ticker)
 				tipped = TRUE
 
 			if(timeLeft <= 0)
-				if(!checkreqroles())
-					current_state = GAME_STATE_STARTUP
-					start_at = world.time + 600
-					timeLeft = null
-					Master.SetRunLevel(RUNLEVEL_LOBBY)
-				else
-					current_state = GAME_STATE_SETTING_UP
-					Master.SetRunLevel(RUNLEVEL_SETUP)
-					if(start_immediately)
-						fire()
+				job_change_locked = TRUE
+				current_state = GAME_STATE_SETTING_UP
+				Master.SetRunLevel(RUNLEVEL_SETUP)
+				if(start_immediately)
+					fire()
 
 		if(GAME_STATE_SETTING_UP)
 			if(!setup())
@@ -226,36 +220,7 @@ SUBSYSTEM_DEF(ticker)
 /datum/controller/subsystem/ticker
 	var/last_bot_update = 0
 
-/datum/controller/subsystem/ticker/proc/checkreqroles()
-	/*
-	for(var/mob/dead/new_player/player in GLOB.player_list)
-		if(!player)
-			continue
-		if(player.ready == PLAYER_READY_TO_PLAY)
-			amt_ready++
-
-	if(amt_ready < 2)
-		to_world(span_purple("[amt_ready]/20 players ready."))
-		failedstarts++
-		if(failedstarts > 7)
-			to_world(span_purple("[failedstarts]/13"))
-		if(failedstarts >= 13)
-			to_world(span_greentext("Starting ROGUEFIGHT..."))
-			var/icon/ikon
-			var/file_path = "icons/roguefight_title.dmi"
-			ASSERT(fexists(file_path))
-			ikon = new(fcopy_rsc(file_path))
-			if(SStitle.splash_turf && ikon)
-				SStitle.splash_turf.icon = ikon
-			for(var/mob/dead/new_player/player in GLOB.player_list)
-				player.playsound_local(player, 'sound/music/wartitle.ogg', 100, TRUE)
-		return FALSE
-	*/
-	job_change_locked = TRUE
-	return TRUE
-
 /datum/controller/subsystem/ticker
-	var/isroguefight = FALSE
 	var/isrogueworld = FALSE
 
 /datum/controller/subsystem/ticker/proc/setup()
@@ -301,7 +266,7 @@ SUBSYSTEM_DEF(ticker)
 
 	CHECK_TICK
 	GLOB.start_landmarks_list = shuffle(GLOB.start_landmarks_list) //Shuffle the order of spawn points so they dont always predictably spawn bottom-up and right-to-left
-	if(!isrogueworld && !isroguefight)
+	if(!isrogueworld)
 		create_characters() //Create player characters
 		log_game("GAME SETUP: create characters success")
 		collect_minds()
