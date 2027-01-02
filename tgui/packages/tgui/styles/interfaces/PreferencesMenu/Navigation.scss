@@ -1,12 +1,26 @@
 @use './Mixins' as *;
 
+$pages: (
+  'identity',
+  'virtues',
+  'loadout',
+  'familiar',
+  'appearance',
+  'markings',
+  'descriptors',
+  'flavortext',
+  'class',
+  'politics',
+  'villain'
+);
+
 .PreferencesMenu {
   &__Rail {
     display: flex;
     @include sunken;
     --pm-row-bleed: 7px;
     box-sizing: border-box;
-    flex: 0 0 128px;
+    flex: 0 0 176px;
     flex-direction: column;
     gap: 2px;
     overflow: hidden auto;
@@ -49,10 +63,10 @@
 
     &__Group {
       @include groove;
-      margin: 8px 0 2px;
+      margin: 10px 0 2px;
       padding-bottom: 2px;
       color: var(--color-label);
-      font-size: 12px;
+      font-size: 14px;
       line-height: 1.3;
     }
   }
@@ -116,9 +130,29 @@
       }
     }
 
+    &__Icon {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      background: center / auto no-repeat;
+      image-rendering: pixelated;
+
+      @each $page in $pages {
+        &--#{$page} {
+          background-image: url('~tgui/assets/character_setup/page_#{$page}.png');
+        }
+      }
+    }
+
     &--rail {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 32px;
       margin: 0 calc(-1 * var(--pm-row-bleed, 0px));
-      padding: 3px calc(7px + var(--pm-row-bleed, 0px));
+      padding: 2px calc(7px + var(--pm-row-bleed, 0px));
+      font-size: 15px;
+      white-space: nowrap;
     }
 
     &--link {
@@ -149,14 +183,14 @@
   &__ChangeCharacter {
     @include raised;
     flex: none;
-    height: 29px;
+    height: 32px;
     margin: 0 0 0 10px;
     padding: 0 14px;
     border: 1px solid var(--p-link);
     border-radius: 3px;
     color: var(--p-link);
     font: inherit;
-    font-size: 16px;
+    font-size: 17px;
     white-space: nowrap;
     cursor: var(--cursor-pointer);
 

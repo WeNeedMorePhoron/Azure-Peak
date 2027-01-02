@@ -94,7 +94,7 @@ export const PreviewPane = () => {
                 onClick={() => act('rotate_character_preview')}
               />
             </Stack.Item>
-            <Stack.Item grow fontSize={1.2} minWidth={0}>
+            <Stack.Item grow minWidth={0}>
               {constantData ? (
                 <Dropdown
                   fluid

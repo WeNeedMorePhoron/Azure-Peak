@@ -79,7 +79,7 @@
   --color-base-start: #{map.get($colors, 'base-light')};
   --color-base-end: #{map.get($colors, 'base-dark')};
 
-  --font-size: 14px;
+  --font-size: 15px;
   --font-family: 'Pterra';
   --color-text: #{map.get($colors, 'text')};
   --line-height: 170%;

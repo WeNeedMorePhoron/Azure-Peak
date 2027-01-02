@@ -33,7 +33,8 @@
       text-align: left;
       cursor: var(--cursor-pointer);
 
-      .PreferencesMenu__Bonus__List:not(.PreferencesMenu__Bonus__List--columns) & {
+      .PreferencesMenu__Bonus__List:not(.PreferencesMenu__Bonus__List--columns)
+        & {
         grid-template-columns: 16px minmax(0, 2fr) minmax(0, 5fr);
       }
 

@@ -124,7 +124,7 @@
     }
 
     .Section__titleText {
-      font-size: 1em !important;
+      font-size: var(--p-font-title) !important;
     }
 
     .Section:first-child {

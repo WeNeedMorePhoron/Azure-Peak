@@ -1,7 +1,8 @@
 @use './Mixins' as *;
 
 :root {
-  --pm-row-label: 112px;
+  --pm-control: 27px;
+  --pm-row-label: 130px;
   --pm-tab: var(--p-ink-soft);
   --pm-nav-selected: var(--p-tab-active-bg);
   --pm-nav-selected-text: var(--p-ink);

@@ -7,7 +7,7 @@
       display: grid;
       align-items: center;
       gap: 4px;
-      height: 24px;
+      height: 29px;
       padding: 0 6px;
       break-inside: avoid;
 
@@ -17,10 +17,10 @@
 
       .Button {
         box-sizing: border-box;
-        height: 20px;
+        height: 25px;
         margin: 0;
         padding: 0 5px;
-        line-height: 18px;
+        line-height: 23px;
         text-align: center;
       }
     }
@@ -33,7 +33,7 @@
     }
 
     &__Search.Input {
-      height: 24px;
+      height: 27px;
       margin-right: 6px;
       border-width: 1px;
     }

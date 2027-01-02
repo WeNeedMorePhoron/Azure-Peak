@@ -7,6 +7,7 @@ type NavButtonProps = PropsWithChildren<{
   variant: 'tab' | 'rail' | 'link';
   width?: string;
   accent?: string;
+  icon?: string;
   mark?: string;
   title?: string;
   onBlur?: () => void;
@@ -21,6 +22,7 @@ export const NavButton = (props: NavButtonProps) => {
   const {
     accent,
     children,
+    icon,
     mark,
     selected,
     title,
@@ -46,6 +48,14 @@ export const NavButton = (props: NavButtonProps) => {
       onBlur={onBlur}
       onClick={onClick}
     >
+      {icon ? (
+        <span
+          className={classes([
+            `${className}__Icon`,
+            `${className}__Icon--${icon}`,
+          ])}
+        />
+      ) : null}
       {children}
       {mark ? <span className={`${className}__Mark`}>{mark}</span> : null}
     </button>

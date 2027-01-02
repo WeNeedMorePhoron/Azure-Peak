@@ -3,16 +3,11 @@
 .PreferencesMenu {
   &__PreviewPane {
     .Dropdown__control {
-      border: 0 !important;
-      background: none !important;
-      color: var(--p-link) !important;
-
-      &:hover .Dropdown__selected-text {
-        text-decoration: underline;
-      }
+      @include dropdown-control;
     }
 
     .Dropdown__selected-text {
+      padding: 0;
       border: 0;
     }
 

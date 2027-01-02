@@ -31,6 +31,7 @@ export const Rail = (props: RailProps) => {
     <NavButton
       selected={subtab === target}
       variant="rail"
+      icon={target}
       onClick={() => setSubtab(target)}
     >
       {name}

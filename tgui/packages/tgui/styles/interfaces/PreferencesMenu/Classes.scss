@@ -64,7 +64,7 @@
       display: flex;
       align-items: center;
       gap: 4px;
-      min-height: 22px;
+      min-height: 24px;
     }
 
     &__Name {
@@ -93,13 +93,13 @@
     &__Gear {
       flex: none;
       width: 18px;
-      height: 18px;
-      margin: 0 0 0 -2px;
+      height: 22px;
+      margin: 0 0 0 -3px;
       padding: 0;
       border: 0;
       background: none;
-      font-size: 12px;
-      line-height: 18px;
+      font-size: 13px;
+      line-height: 22px;
       text-align: center;
       cursor: var(--cursor-pointer);
 
@@ -121,10 +121,10 @@
       }
 
       .Button {
-        height: 18px;
+        height: 22px;
         margin: 0;
         padding: 0 4px;
-        line-height: 16px;
+        line-height: 20px;
       }
     }
 
@@ -132,7 +132,7 @@
       display: grid;
       flex: none;
       margin-left: auto;
-      grid-template-columns: 60px repeat(4, 18px);
+      grid-template-columns: 58px repeat(4, 19px);
       align-items: center;
     }
 
@@ -152,8 +152,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 18px;
-      height: 20px;
+      width: 19px;
+      height: 24px;
       margin: 0;
       padding: 0;
       border: 0;
@@ -163,8 +163,8 @@
       &::before {
         content: '';
         box-sizing: border-box;
-        width: 14px;
-        height: 14px;
+        width: 16px;
+        height: 16px;
         border: 1px solid var(--p-row-text);
         border-radius: 50%;
         background: var(--p-page);
@@ -180,8 +180,8 @@
 
       &--selected::before,
       &--selected:hover::before {
-        width: 16px;
-        height: 16px;
+        width: 19px;
+        height: 19px;
         border: 1px solid color-mix(in srgb, var(--seal) 55%, black);
         background:
           var(--p-grain),

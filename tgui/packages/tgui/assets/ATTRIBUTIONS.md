@@ -106,6 +106,17 @@ Changes: Cropped.
 - character_setup/quill.png: icons/roguetown/items/natural.dmi
 - character_setup/horn.png: icons/obj/musician.dmi
 - character_setup/page.png: icons/roguetown/items/misc.dmi
+- character_setup/page_identity.png: icons/roguetown/items/misc.dmi
+- character_setup/page_virtues.png: icons/roguetown/clothing/neck.dmi
+- character_setup/page_loadout.png: icons/roguetown/clothing/storage.dmi
+- character_setup/page_familiar.png: icons/roguetown/mob/familiars.dmi
+- character_setup/page_appearance.png: icons/roguetown/items/misc.dmi
+- character_setup/page_markings.png: icons/roguetown/items/paint_supplies/paint_items.dmi
+- character_setup/page_descriptors.png: icons/roguetown/items/misc.dmi
+- character_setup/page_flavortext.png: icons/roguetown/items/misc.dmi
+- character_setup/page_class.png: icons/roguetown/weapons/melee/swords32.dmi
+- character_setup/page_politics.png: icons/roguetown/clothing/rings.dmi
+- character_setup/page_villain.png: icons/roguetown/clothing/masks.dmi
 
 ## Menu sounds
 

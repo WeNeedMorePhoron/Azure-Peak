@@ -185,7 +185,7 @@ const GhostHermes = () => {
       : 'some time';
 
   return (
-    <Window title="Hermes" width={400} height={440} buttons={HELP_BUTTON}>
+    <Window title="Hermes" width={430} height={440} buttons={HELP_BUTTON}>
       <Window.Content>
         <div style={PAGE_STYLE}>
           <div
@@ -244,7 +244,7 @@ const MachineHermes = () => {
   const isFree = !!free_send_ready;
 
   return (
-    <Window title="Hermes" width={400} height={480} buttons={HELP_BUTTON}>
+    <Window title="Hermes" width={430} height={480} buttons={HELP_BUTTON}>
       <Window.Content>
         <div style={PAGE_STYLE}>
           <div
@@ -260,6 +260,7 @@ const MachineHermes = () => {
               style={{
                 flex: 1,
                 fontWeight: 'bold',
+                whiteSpace: 'nowrap',
                 color: balance <= 0 ? SEAL_RED : SEAL_GREEN,
               }}
             >

@@ -53,7 +53,7 @@ export const PreferencesMenu = () => {
   useEffect(() => {
     // for really small screens, reduce font size
     if (initialHeight < 800) {
-      document.documentElement.style.setProperty('--font-size', '12px');
+      document.documentElement.style.setProperty('--font-size', '13px');
     }
   }, []);
 
