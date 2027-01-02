@@ -106,17 +106,13 @@ GLOBAL_VAR_INIT(year_integer, text2num(year)) // = 2013???
 	if(href_list["species_lore"])
 		if(!dna?.species?.desc)
 			return
-		var/datum/browser/popup = new(usr, "species_info", "<center>Species Lore</center>", 460, 550)
-		popup.set_content(dna.species.desc)
-		popup.open()
+		usr.replace_reference_window(new /datum/reference_window/text/species_lore(dna.species.desc))
 		return
 
 	if(href_list["origin_lore"])
 		var/oname = (dna.species.origin || "Elsewhere")
 		var/origin_desc = GLOB.origins[oname]
-		var/datum/browser/popup = new(usr, "origin_info", "<center>[oname]</center>", 460, 550)
-		popup.set_content(origin_desc)
-		popup.open()
+		usr.replace_reference_window(new /datum/reference_window/text/origin_lore(origin_desc, oname))
 		return
 
 	if(href_list["undiesthing"]) //canUseTopic check for this is handled by mob/Topic()
@@ -231,29 +227,19 @@ GLOBAL_VAR_INIT(year_integer, text2num(year)) // = 2013???
 				is_stupid = TRUE
 			if(!is_smart && !is_stupid && ((user.STAINT - 10) + (user.STAPER - 10) + user?.get_skill_level(/datum/skill/misc/reading)) >= 5)
 				is_normal = TRUE
-			var/list/dat = list()
-			dat += "<div style='display:flex;width:100%'>"
-			dat += "<span style='width:20%;text-align:center;vertical-align: text-top;box-sizing:border-box'>"
+			var/list/stats = list()
+			var/feels_off = FALSE
 			if(intellectual && (!obscured_name || H.client?.prefs.masked_examine))
-				dat += "<b>STATS:</b><br><br>"
-				if(!is_guarded)
-					dat +=("STR: \Roman [H.STASTR]<br>")
-					dat +=("PER: \Roman [H.STAPER]<br>")
-					dat +=("INT: \Roman [H.STAINT]<br>")
-					dat +=("CON: \Roman [H.STACON]<br>")
-					dat +=("END: \Roman [H.STAWIL]<br>")
-					dat +=("SPD: \Roman [H.STASPD]<br>")
-				else
-					dat +=("STR: \Roman [rand(1,20)]<br>")
-					dat +=("PER: \Roman [rand(1,20)]<br>")
-					dat +=("INT: \Roman [rand(1,20)]<br>")
-					dat +=("CON: \Roman [rand(1,20)]<br>")
-					dat +=("END: \Roman [rand(1,20)]<br>")
-					dat +=("SPD: \Roman [rand(1,20)]<br>")
-				if(is_guarded || job == "Jester")
-					dat += "Something feels off..."
+				stats = list(
+					list("name" = "STR", "value" = "\Roman [is_guarded ? rand(1,20) : H.STASTR]"),
+					list("name" = "PER", "value" = "\Roman [is_guarded ? rand(1,20) : H.STAPER]"),
+					list("name" = "INT", "value" = "\Roman [is_guarded ? rand(1,20) : H.STAINT]"),
+					list("name" = "CON", "value" = "\Roman [is_guarded ? rand(1,20) : H.STACON]"),
+					list("name" = "END", "value" = "\Roman [is_guarded ? rand(1,20) : H.STAWIL]"),
+					list("name" = "SPD", "value" = "\Roman [is_guarded ? rand(1,20) : H.STASPD]"),
+				)
+				feels_off = is_guarded || job == "Jester"
 
-			dat += "</span><span style='width:50%;text-align:center;vertical-align: text-top;box-sizing:border-box'><table style='width:100%'>"
 			var/list/damtypes = list("blunt","slash","stab","piercing")
 			var/list/body_parts = list(skin_armor, head, wear_mask, wear_wrists, gloves, wear_neck, cloak, wear_armor, wear_shirt, shoes, wear_pants, backr, backl, belt, s_store, glasses, ears, wear_ring)
 			var/list/coverage_exposed = list(READABLE_ZONE_HEAD, READABLE_ZONE_CHEST, READABLE_ZONE_ARMS, READABLE_ZONE_L_ARM, READABLE_ZONE_R_ARM, READABLE_ZONE_LEGS, READABLE_ZONE_L_LEG, READABLE_ZONE_R_LEG, READABLE_ZONE_NOSE, READABLE_ZONE_MOUTH, READABLE_ZONE_EYES, READABLE_ZONE_NECK, READABLE_ZONE_VITALS, READABLE_ZONE_GROIN, READABLE_ZONE_HANDS, READABLE_ZONE_L_HAND, READABLE_ZONE_R_HAND, READABLE_ZONE_FEET, READABLE_ZONE_L_FOOT, READABLE_ZONE_R_FOOT)
@@ -359,77 +345,52 @@ GLOBAL_VAR_INIT(year_integer, text2num(year)) // = 2013???
 					if(READABLE_ZONE_HEAD)
 						coverage_exposed.Remove(READABLE_ZONE_MOUTH, READABLE_ZONE_EYES, READABLE_ZONE_NOSE)
 
-			if(!is_stupid)
-				dat += "<tr><td colspan='6'><b><center>BODY:</center></b></tr><tr><td>NAME</td><td>LAYERS</td><td>BLUNT</td><td>SLASH</td><td>STAB</td><td>PIERCE</td></tr>"
-			if(length(coverage))
-				var/str
+			var/list/exposed = list()
+			var/list/armor = list()
+			var/wearing_nothing = !length(coverage)
+			if(!wearing_nothing)
 				if(!is_smart && !is_normal)	//We get a significantly simplified printout if we don't have the stats / trait
 					coverage.Remove(READABLE_ZONE_NECK, READABLE_ZONE_MOUTH, READABLE_ZONE_EYES, READABLE_ZONE_NOSE, READABLE_ZONE_FACE, READABLE_ZONE_VITALS, READABLE_ZONE_GROIN, READABLE_ZONE_HANDS, READABLE_ZONE_FEET, READABLE_ZONE_L_FOOT, READABLE_ZONE_R_FOOT, READABLE_ZONE_L_HAND, READABLE_ZONE_R_HAND, READABLE_ZONE_L_ARM, READABLE_ZONE_R_ARM, READABLE_ZONE_L_LEG, READABLE_ZONE_R_LEG)
 				if(!is_smart && is_normal)
 					coverage.Remove(READABLE_ZONE_NECK, READABLE_ZONE_MOUTH, READABLE_ZONE_EYES, READABLE_ZONE_NOSE, READABLE_ZONE_FACE, READABLE_ZONE_VITALS, READABLE_ZONE_GROIN, READABLE_ZONE_HANDS, READABLE_ZONE_FEET, READABLE_ZONE_L_FOOT, READABLE_ZONE_R_FOOT, READABLE_ZONE_L_HAND, READABLE_ZONE_R_HAND)
 				if(!is_stupid)
 					if(is_normal || is_smart)
-						if(length(coverage_exposed))
-							for(var/exposed in coverage_exposed)
-								str += "<tr><td><b>[exposed]</b></td><td colspan='5'> <font color = '#770404'><b>EXPOSED!</B></font><td></tr>"
+						exposed = coverage_exposed
 					for(var/thing in coverage)
-						str += "<tr><td><b>[thing]</b></td><td><b>[coverage[thing]]</b></td><td>[colorgrade_rating("", blunt_max[thing], TRUE)]</td><td>[colorgrade_rating("", slash_max[thing], TRUE)]</td><td>[colorgrade_rating("", stab_max[thing], TRUE)]</td><td>[colorgrade_rating("", piercing_max[thing], TRUE)]</td></tr>"
-					dat += str
-				else
-					dat += "<tr><td colspan='6'><b><center>I don't know! Just hit them!</center></b></td></tr>"
-			else
-				dat += "<tr><td colspan='6'><b><center>They're wearing nothing.</center></b></td></tr>"
-			dat += "</table></span>"
+						armor += list(list(
+							"zone" = thing,
+							"layers" = coverage[thing],
+							"blunt" = blunt_max[thing] || 0,
+							"slash" = slash_max[thing] || 0,
+							"stab" = stab_max[thing] || 0,
+							"piercing" = piercing_max[thing] || 0,
+						))
 
-			dat += "<span style='width:30%;text-align:center;vertical-align: text-top;box-sizing:border-box'>"
+			var/list/skills = list()
 			if(!is_guarded && !is_stupid && (!obscured_name || H.client?.prefs.masked_examine))	//We don't see Guarded people's skills at all.
-				dat += "<b>SKILLS:</b><br><br>"
-				var/list/wornstuff = list(H.backr, H.backl, H.beltl, H.beltr)
 				if(!is_normal && !is_smart)	//At minimum we get to see the skills of the weapons the person is holding, if we have them.
-					for(var/stuff in wornstuff)
-						if(stuff)
-							if(istype(stuff, /obj/item))
-								var/obj/item/wornthing = stuff
-								if(wornthing.associated_skill)
-									var/datum/skill/SK = wornthing.associated_skill
-									if(user.get_skill_level(SK) > 0)
-										dat += "<font size = 4; font color = '#dddada'><b>[SK.name]</b><br></font>"
-										var/skilldiff = user.get_skill_level(SK) - H.get_skill_level(SK)
-										dat += "[skilldiff_report(skilldiff)] <br>"
-										dat += "-----------------------<br>"
+					for(var/obj/item/worn in list(H.backr, H.backl, H.beltl, H.beltr))
+						if(worn.associated_skill)
+							skills += assess_skill(user, H, worn.associated_skill)
 					for(var/obj/item/I in held_items)	//Also what's in their hands!
-						if(!(I.item_flags & ABSTRACT))
-							if(I.associated_skill)
-								var/datum/skill/SK = I.associated_skill
-								if(user.get_skill_level(SK) > 0)
-									dat += "<font size = 4; font color = '#dddada'><b>[SK.name]</b><br></font>"
-									var/skilldiff = user.get_skill_level(SK) - H.get_skill_level(SK)
-									dat += "[skilldiff_report(skilldiff)] <br>"
-									dat += "-----------------------<br>"
+						if(!(I.item_flags & ABSTRACT) && I.associated_skill)
+							skills += assess_skill(user, H, I.associated_skill)
 				else	//Otherwise, we get to see all of their combat skills
 					for(var/S in subtypesof(/datum/skill/combat))
-						var/datum/skill/combat/SK = S
-						if(user.get_skill_level(S) > 0)
-							dat += "<font size = 4; font color = '#dddada'><b>[SK.name]</b><br></font>"
-							var/skilldiff = user.get_skill_level(S) - H.get_skill_level(S)
-							dat += "[skilldiff_report(skilldiff)] <br>"
-							dat += "-----------------------<br>"
+						skills += assess_skill(user, H, S)
 					if(is_smart)	//And if we're smart enough, /all/ skills.
 						for(var/S in subtypesof(/datum/skill))
-							if(user.get_skill_level(S) > 0)
-								if(!ispath(S, /datum/skill/combat))	//We already did these.
-									var/datum/skill/SL = S
-									dat += "<font size = 4; font color = '#dddada'><b>[SL.name]</b><br></font>"
-									var/skilldiff = user.get_skill_level(S) - H.get_skill_level(S)
-									dat += "[skilldiff_report(skilldiff)] <br>"
-									dat += "-----------------------<br>"
-								else
-									continue
-			dat += "</span>"
-			dat += "</div>"
-			var/datum/browser/popup = new(user, "assess", ntitle = "[src] Assesment", nwidth = 1000, nheight = 600)
-			popup.set_content(dat.Join())
-			popup.open(FALSE)
+							if(!ispath(S, /datum/skill/combat))	//We already did these.
+								skills += assess_skill(user, H, S)
+			user.replace_reference_window(new /datum/reference_window/assessment("[src]", list(
+				"stats" = stats,
+				"feels_off" = feels_off,
+				"clueless" = is_stupid,
+				"wearing_nothing" = wearing_nothing,
+				"exposed" = exposed,
+				"armor" = armor,
+				"skills" = skills,
+			)))
 		else
 			user.visible_message("[user] fails to assess [src]!")
 		return
@@ -579,6 +540,14 @@ GLOBAL_VAR_INIT(year_integer, text2num(year)) // = 2013???
 		else
 			dots += "<font color='#404040'>&#9675;</font>"
 	return "<font color='[color]'>[label]</font> [dots]"
+
+/proc/assess_skill(mob/living/user, mob/living/target, datum/skill/skill)
+	if(user.get_skill_level(skill) <= 0)
+		return list()
+	return list(list(
+		"name" = initial(skill.name),
+		"report" = skilldiff_report(user.get_skill_level(skill) - target.get_skill_level(skill)),
+	))
 
 /proc/skilldiff_report(input)
 	input = clamp(round(input, 1), -SKILL_LEVEL_LEGENDARY, SKILL_LEVEL_LEGENDARY)

@@ -2,6 +2,8 @@
 #define SPELLBLADE_CHANT_DEFAULT "blade"
 
 /datum/spellblade_chant_menu
+	var/interface = "SpellbladeChant"
+	var/default_choice = SPELLBLADE_CHANT_DEFAULT
 	var/faction
 	var/list/extra_weapons
 	var/chosen
@@ -20,7 +22,10 @@
 		if(user.client && !SStgui.get_open_ui(user, src))
 			ui_interact(user)
 		sleep(0.2 SECONDS)
-	return chosen || SPELLBLADE_CHANT_DEFAULT
+	return chosen || default_choice
+
+/datum/spellblade_chant_menu/proc/get_choices()
+	return GLOB.spellblade_chants
 
 /datum/spellblade_chant_menu/ui_state(mob/user)
 	return GLOB.always_state
@@ -28,7 +33,7 @@
 /datum/spellblade_chant_menu/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "SpellbladeChant")
+		ui = new(user, src, interface)
 		ui.set_autoupdate(FALSE)
 		ui.open()
 
@@ -36,7 +41,7 @@
 	. = ..()
 	if(.)
 		return
-	if(action != "choose" || chosen || !(params["chant"] in GLOB.spellblade_chants))
+	if(action != "choose" || chosen || !(params["chant"] in get_choices()))
 		return FALSE
 	chosen = params["chant"]
 	SStgui.close_uis(src)

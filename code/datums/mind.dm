@@ -294,39 +294,36 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 		return
 	if(!known_people.len)
 		return
-	known_people = sortList(known_people)
-	var/contents = "<center>People that [name] knows:</center><BR>"
-	for(var/P in known_people)
-		var/fcolor = known_people[P]["VCOLOR"]
-		if(!fcolor)
-			continue
-		var/fjob = known_people[P]["FJOB"]
-		var/fgender = known_people[P]["FGENDER"]
-		var/fage = known_people[P]["FAGE"]
-		var/fspecies = known_people[P]["FSPECIES"]
-		var/fheresy = known_people[P]["FHERESY"]
-		var/link
-		var/rumors
-		var/mob/living/carbon/human/H
-		for(var/mob/living/carbon/human/cand in GLOB.player_list)
-			if(cand.real_name == P)
-				H = cand
-				break
-		if(H)
-			link = (H.flavortext || H.headshot_link || H.ooc_notes)
-			rumors = (length(H.rumour_cached) || length(H.noble_gossip_cached))
-			if(fjob == "unknown") // this can be 'unknown' if people are added to our known list too soon in roundstart; so we want to refresh the cache here
-				known_people[P]["FJOB"] = (H.get_role_title() || "unknown")
-				fjob = known_people[P]["FJOB"]
-		if(fcolor && fjob)
-			if (fheresy)
-				contents +="<B><font color=#f1d669>[fheresy]</font></B> "
-			contents += "<B>[link ? "<a style='margin: 0px; padding: 0px;' href='?src=[REF(H)];task=view_headshot;overridevisible=1'>" : ""]<font color=#[fcolor];text-shadow:0 0 10px #8d5958, 0 0 20px #8d5958, 0 0 30px #8d5958, 0 0 40px #8d5958, 0 0 50px #e60073, 0 0 60px #8d5958, 0 0 70px #8d5958;>[P]</font>[link ? "</a>" : ""]</B>[rumors ? " <a style='margin: 0px; padding: 0px;' href='?src=[REF(H)];task=view_rumours_gossip;'>?</a>" : ""]<BR>[fjob], [capitalize(fgender)], [fspecies], [fage]"
-			contents += "<BR>"
+	user.replace_reference_window(new /datum/reference_window/known_people(src))
 
-	var/datum/browser/popup = new(user, "PEOPLEIKNOW", "", 260, 400)
-	popup.set_content(contents)
-	popup.open()
+/datum/mind/proc/find_known_person(person)
+	for(var/mob/living/carbon/human/candidate in GLOB.player_list)
+		if(candidate.real_name == person)
+			return candidate
+
+/datum/mind/proc/get_known_people_data()
+	. = list()
+	known_people = sortList(known_people)
+	for(var/person in known_people)
+		var/list/entry = known_people[person]
+		if(!entry["VCOLOR"])
+			continue
+		var/mob/living/carbon/human/H = find_known_person(person)
+		if(H && entry["FJOB"] == "unknown")
+			entry["FJOB"] = H.get_role_title() || "unknown"
+		if(!entry["FJOB"])
+			continue
+		. += list(list(
+			"name" = person,
+			"color" = "#[entry["VCOLOR"]]",
+			"job" = entry["FJOB"],
+			"gender" = capitalize(entry["FGENDER"]),
+			"species" = entry["FSPECIES"],
+			"age" = entry["FAGE"],
+			"symbols" = entry["FHERESY"],
+			"can_examine" = !!(H && (H.flavortext || H.headshot_link || H.ooc_notes)),
+			"has_rumours" = !!(H && (length(H.rumour_cached) || length(H.noble_gossip_cached))),
+		))
 
 
 /datum/mind/proc/get_language_holder()
@@ -646,8 +643,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 /datum/mind/proc/show_memory(mob/recipient, window=1)
 	if(!recipient)
 		recipient = current
-	var/output = "<B>[current.real_name]'s Memories:</B><br>"
-	output += memory
+	var/output = "[memory]"
 
 	if(personal_objectives.len)
 		output += "<B>Personal Objectives:</B>"
@@ -670,13 +666,13 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 			antag_obj_count++
 
 	if(window)
-		recipient << browse(output,"window=memory")
+		recipient.replace_reference_window(new /datum/reference_window/text/notes(output, "[current.real_name]'s Memories"))
 	else if(all_objectives.len || memory || personal_objectives.len)
-		to_chat(recipient, "<i>[output]</i>")
+		to_chat(recipient, "<i><B>[current.real_name]'s Memories:</B><br>[output]</i>")
 
 // Graggar culling event - tells people where the other is.
-/datum/mind/proc/recall_culling(mob/recipient, window=1)
-	var/output = "<B>[recipient.real_name]'s Rival:</B><br>"
+/datum/mind/proc/recall_culling(mob/recipient)
+	var/output = ""
 	for(var/datum/culling_duel/D in GLOB.graggar_cullings)
 		var/mob/living/carbon/human/challenger = D.challenger.resolve()
 		var/mob/living/carbon/human/target = D.target.resolve()
@@ -733,8 +729,7 @@ GLOBAL_LIST_EMPTY(personal_objective_minds)
 			else
 				continue
 
-	if(window)
-		recipient << browse(output,"window=memory")
+	recipient.replace_reference_window(new /datum/reference_window/text/rival(output, "[recipient.real_name]'s Rival"))
 
 /datum/mind/Topic(href, href_list)
 	if(!check_rights(R_ADMIN))

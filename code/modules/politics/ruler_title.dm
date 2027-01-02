@@ -52,8 +52,6 @@ GLOBAL_LIST_INIT(default_ruler_old_styles, list(
 	dat += "<p>You remember the title of your ruler so you may properly announce their presence.</p>"
 	dat += "<p><b>[ruler_full_title(ruler)]</b></p>"
 	dat += "<p><i>Adri</i>, in Old Azurian:<br><b>[ruler_full_title(ruler, TRUE)]</b></p>"
-	var/datum/browser/popup = new(src, "ruler_title", "Remember Title", 480, 360)
-	popup.set_content(dat.Join())
-	popup.open()
+	replace_reference_window(new /datum/reference_window/text/ruler_title(dat.Join()))
 
 #undef DEFAULT_RULER_DOMAIN

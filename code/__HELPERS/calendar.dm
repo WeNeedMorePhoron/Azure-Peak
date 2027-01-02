@@ -53,7 +53,7 @@
 	else if(GLOB.tod == "day")
 		return "dae"
 	else
-		return GLOB.tod
+		return GLOB.tod || ""
 
 // Returns the current IC time as a string in the format [DAYS] ᛉ HH:MM ([Time Of Day])
 /proc/get_current_ic_time_as_string()

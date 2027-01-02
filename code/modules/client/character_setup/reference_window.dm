@@ -33,6 +33,10 @@
 		if(istype(open_ui.src_object, window_type))
 			open_ui.close()
 
+/mob/proc/replace_reference_window(datum/reference_window/reference)
+	close_reference_windows(reference.type)
+	reference.ui_interact(src)
+
 /datum/reference_window/formatting_help
 	interface = "FormattingHelp"
 	title = "Formatting Help"
@@ -125,3 +129,124 @@
 	var/list/curses = read_save_json("curses.json")
 	for(var/curse in CURSE_MASTER_LIST)
 		. += list(list("name" = curse, "value" = curses[curse] ? "Enabled" : "Disabled"))
+
+/datum/reference_window/chat_help
+	interface = "ChatHelp"
+	title = "Chat Help"
+
+/datum/reference_window/text
+	interface = "ReferenceText"
+	var/html
+
+/datum/reference_window/text/New(html, title)
+	. = ..()
+	src.html = html
+	if(title)
+		src.title = title
+
+/datum/reference_window/text/ui_static_data(mob/user)
+	return list("html" = html)
+
+/datum/reference_window/text/lore_primer
+	title = "Azure Peak"
+
+/datum/reference_window/text/species_lore
+	title = "Species Lore"
+
+/datum/reference_window/text/origin_lore
+
+/datum/reference_window/text/ruler_title
+	title = "Remember Title"
+
+/datum/reference_window/text/notes
+
+/datum/reference_window/text/rival
+
+/datum/reference_window/assessment
+	interface = "Assessment"
+	var/list/findings
+
+/datum/reference_window/assessment/New(name, list/findings)
+	. = ..()
+	title = "[name] Assessment"
+	src.findings = findings
+
+/datum/reference_window/assessment/ui_static_data(mob/user)
+	return findings
+
+/datum/reference_window/player_list
+	interface = "PlayerList"
+	title = "Inhabitants of Azure Peak"
+
+/datum/reference_window/player_list/ui_static_data(mob/user)
+	var/list/players = list()
+	for(var/mob_id in GLOB.character_list)
+		players += replacetext(GLOB.character_list[mob_id], "<BR>", "")
+	return list(
+		"round_id" = "[GLOB.rogue_round_id]",
+		"players" = players,
+	)
+
+/datum/reference_window/known_people
+	interface = "KnownPeople"
+	var/datum/mind/mind
+
+/datum/reference_window/known_people/New(datum/mind/mind)
+	. = ..()
+	src.mind = mind
+	title = "People that [mind.name] knows"
+
+/datum/reference_window/known_people/Destroy(force)
+	mind = null
+	return ..()
+
+/datum/reference_window/known_people/ui_static_data(mob/user)
+	return list("people" = mind.get_known_people_data())
+
+/datum/reference_window/known_people/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	var/person = params["name"]
+	if(!(person in mind.known_people))
+		return
+	var/mob/living/carbon/human/known = mind.find_known_person(person)
+	if(!known)
+		return
+	switch(action)
+		if("examine")
+			known.Topic(null, list("task" = "view_headshot", "overridevisible" = "1"))
+			return TRUE
+		if("rumours")
+			known.Topic(null, list("task" = "view_rumours_gossip"))
+			return TRUE
+
+/datum/reference_window/playtime
+	interface = "Playtime"
+	var/target_ckey
+	var/admin_view
+
+/datum/reference_window/playtime/New(client/target, admin_view = FALSE)
+	. = ..()
+	target_ckey = target.ckey
+	title = "Playtime for [target.key]"
+	src.admin_view = admin_view
+
+/datum/reference_window/playtime/ui_state(mob/user)
+	if(admin_view)
+		return ADMIN_STATE(R_ADMIN)
+	return ..()
+
+/datum/reference_window/playtime/ui_static_data(mob/user)
+	var/client/target = GLOB.directory[target_ckey]
+	. = target ? target.get_exp_breakdown() : list("message" = "Client not found.")
+	.["admin_view"] = admin_view
+
+/datum/reference_window/playtime/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(action != "toggle_exempt" || !admin_view)
+		return
+	ui.user.client?.holder?.toggle_exempt_status(GLOB.directory[target_ckey])
+	return TRUE

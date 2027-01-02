@@ -3,7 +3,8 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { App } from './App';
 import { dispatch } from './dispatch';
 import { resetHandlers } from './handlers';
-import { resetStat } from './store';
+import { resetStat, setStat } from './store';
+import type { StatusPart } from './types';
 
 type Sent = { type: string; payload?: { tab?: string } };
 
@@ -48,6 +49,39 @@ describe('App', () => {
     );
     expect(content?.querySelector('.load-low')?.textContent).toBe('20%');
     expect(content?.querySelector('.tod-dusk')?.textContent).toBe('Dusk');
+  });
+
+  it('draws Round Info while the time of day is not set', () => {
+    render(<App />);
+    send('update_stat', {
+      global_data: ['Map: Test', 5],
+      ping_str: 'Ping: 1ms',
+      other_str: [
+        ['tod', 0, 'IC TIME: 18:00'],
+        [0, 1, null],
+      ],
+    });
+    const text = document.getElementById('statcontent')?.textContent;
+    expect(text).toContain('IC TIME: 18:00');
+    expect(text).not.toContain('failed to draw');
+  });
+
+  it('draws again by itself after a tab failed', async () => {
+    const consoleError = console.error;
+    console.error = () => {};
+    render(<App />);
+    const broken = [['tod', 0, 'IC TIME']] as unknown as StatusPart[];
+    act(() => setStat('status', broken));
+    const content = document.getElementById('statcontent');
+    expect(content?.textContent).toContain('failed to draw');
+    expect(sent.filter((message) => message.type === 'log').length).toBe(1);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1100)));
+    expect(content?.textContent).toContain('failed to draw');
+    expect(sent.filter((message) => message.type === 'log').length).toBe(1);
+    send('update_stat', { global_data: ['Map: Test'] });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1100)));
+    console.error = consoleError;
+    expect(content?.textContent).toBe('Map: Test');
   });
 
   it('switches tab on click and tells the server', () => {

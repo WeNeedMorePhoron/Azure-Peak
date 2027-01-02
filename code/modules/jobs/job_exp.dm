@@ -126,17 +126,14 @@ GLOBAL_PROTECT(exp_to_update)
 
 /client/proc/get_exp_breakdown()
 	if(!CONFIG_GET(flag/use_exp_tracking))
-		return "Tracking is disabled in the server configuration file."
+		return list("message" = "Tracking is disabled in the server configuration file.")
 	var/list/play_records = get_exp_records()
 	if(!play_records.len)
-		return "[key] has no records."
+		return list("message" = "[key] has no records.")
 
-	var/list/return_text = list()
 	var/living_minutes = text2num(play_records[EXP_TYPE_LIVING])
 	var/ghost_minutes = text2num(play_records[EXP_TYPE_GHOST])
 	var/antag_minutes = 0
-	var/role_max = 0
-	var/page_size = 5
 	var/list/role_records = list()
 	var/list/antag_roles = GLOB.exp_specialmap[EXP_TYPE_ANTAG]
 	var/list/excluded = GLOB.exp_jobsmap.Copy()
@@ -153,85 +150,24 @@ GLOBAL_PROTECT(exp_to_update)
 		if(role_minutes <= 0)
 			continue
 		role_records[role_name] = role_minutes
-		role_max = max(role_max, role_minutes)
 
 	if(role_records.len > 1)
 		sortTim(role_records, cmp = /proc/cmp_numeric_dsc, associative = TRUE)
-	var/page_total = max(1, ceil(role_records.len / page_size))
 
-	return_text += {"
-	<style>
-		html, body { margin: 0; padding: 0; background: black; color: #e3c06f; }
-		.playtime-shell { font-family: Verdana, sans-serif; color: #e3c06f; background: black; padding: 14px; }
-		.playtime-title { margin: 0 0 12px 0; font-size: 20px; color: #a36c63; letter-spacing: 1px; }
-		.playtime-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; background: #080808; }
-		.playtime-table th, .playtime-table td { padding: 8px 10px; border: 1px solid #511111; }
-		.playtime-table th { text-align: left; background: #160909; color: #a36c63; }
-		.playtime-table td.value { text-align: right; white-space: nowrap; }
-		.playtime-divider { height: 1px; margin: 10px 0 12px 0; background: #511111; }
-		.playtime-empty { padding: 12px; background: #080808; border: 1px solid #511111; color: #e3c06f; }
-		.playtime-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px 0; }
-		.playtime-nav-controls { display: flex; gap: 8px; }
-		.playtime-nav-link { display: inline-block; padding: 6px 10px; background: #160909; border: 1px solid #511111; color: #a36c63; text-decoration: none; }
-		.playtime-nav-link:hover { background: #220d0d; }
-		.playtime-nav-label { color: #a36c63; font-size: 12px; }
-		.playtime-bar-track { width: 100%; height: 18px; background: #050505; border: 1px solid #511111; position: relative; }
-		.playtime-bar-fill { height: 100%; background: linear-gradient(90deg, #4c1212 0%, #7a2323 100%); }
-		.playtime-bar-fill.antag { background: linear-gradient(90deg, #5c0c0c 0%, #8a1d1d 100%); }
-		.playtime-bar-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; color: #e3c06f; text-shadow: 0 1px 2px #000000; }
-	</style>
-	<script type='text/javascript'>
-		var playtimeCurrentPage = 1;
-		var playtimeTotalPages = [page_total];
-		function showPlaytimePage(page) {
-			if (page < 1 || page > playtimeTotalPages) {
-				return false;
-			}
-			playtimeCurrentPage = page;
-			var rows = document.getElementsByClassName('playtime-role-row');
-			for (var i = 0; i < rows.length; i++) {
-				rows.item(i).style.display = rows.item(i).getAttribute('data-page') == String(page) ? 'table-row' : 'none';
-			}
-			var label = document.getElementById('playtime-page-label');
-			if (label) {
-				label.innerHTML = 'Page ' + page + ' / ' + playtimeTotalPages;
-			}
-			return false;
-		}
-	</script>
-	<div class='playtime-shell'>
-		<h2 class='playtime-title'>PLAYTIME</h2>
-		<table class='playtime-table'>
-			<tr><th>Category</th><th>Hours</th></tr>
-			<tr><td>Living</td><td class='value'>[get_exp_hours_format(living_minutes)]h</td></tr>
-			<tr><td>Ghost</td><td class='value'>[get_exp_hours_format(ghost_minutes)]h</td></tr>
-			<tr><td>Antagonist</td><td class='value'>[get_exp_hours_format(antag_minutes)]h</td></tr>
-		</table>
-		<div class='playtime-divider'></div>
-	"}
-
-	if(role_records.len)
-		if(page_total > 1)
-			return_text += "<div class='playtime-nav'><div class='playtime-nav-controls'><a href='#' class='playtime-nav-link' onclick='return showPlaytimePage(playtimeCurrentPage - 1);'>&lt;</a><a href='#' class='playtime-nav-link' onclick='return showPlaytimePage(playtimeCurrentPage + 1);'>&gt;</a></div><div class='playtime-nav-label' id='playtime-page-label'>Page 1 / [page_total]</div></div>"
-		return_text += "<table class='playtime-table'><tr><th style='width:100%'>Time (Hrs)</th></tr>"
-		var/role_i = 0
-		for(var/role_name in role_records)
-			role_i++
-			var/role_minutes = role_records[role_name]
-			var/page_no = ceil(role_i / page_size)
-			var/bar_pct = role_max ? round((role_minutes / role_max) * 100, 1) : 0
-			var/is_antag = !!antag_roles[role_name]
-			var/bar_css = is_antag ? "playtime-bar-fill antag" : "playtime-bar-fill"
-			var/bar_text = "[role_name]	[get_exp_hours_format(role_minutes)]h"
-			var/show_row = page_no == 1 ? "table-row" : "none"
-			return_text += "<tr class='playtime-role-row' data-page='[page_no]' style='display: [show_row];'><td><div class='playtime-bar-track'><div class='[bar_css]' style='width: [bar_pct]%;'></div><div class='playtime-bar-label'>[bar_text]</div></div></td></tr>"
-		return_text += "</table>"
-	else
-		return_text += "<div class='playtime-empty'>No tracked role playtime yet.</div>"
-
-	return_text += "</div>"
-
-	return return_text
+	var/list/roles = list()
+	for(var/role_name in role_records)
+		roles += list(list(
+			"name" = role_name,
+			"minutes" = role_records[role_name],
+			"hours" = get_exp_hours_format(role_records[role_name]),
+			"antag" = (role_name in antag_roles),
+		))
+	return list(
+		"living" = get_exp_hours_format(living_minutes),
+		"ghost" = get_exp_hours_format(ghost_minutes),
+		"antag" = get_exp_hours_format(antag_minutes),
+		"roles" = roles,
+	)
 
 
 /client/proc/get_exp_living()

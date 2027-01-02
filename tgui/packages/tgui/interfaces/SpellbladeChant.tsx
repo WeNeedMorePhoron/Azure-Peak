@@ -15,7 +15,7 @@ import {
   titleStyle,
 } from './common/parchment';
 
-type Note = {
+export type Note = {
   name: string;
   desc: string;
 };
@@ -48,7 +48,7 @@ const columnsStyle: CSSProperties = {
   marginBottom: '12px',
 };
 
-const verseStyle: CSSProperties = {
+export const verseStyle: CSSProperties = {
   fontStyle: 'italic',
   lineHeight: 1.7,
   textAlign: 'center',
@@ -62,7 +62,7 @@ const weaponsStyle: CSSProperties = {
   textAlign: 'center',
 };
 
-const Notes = ({ notes }: { notes: Note[] }) =>
+export const Notes = ({ notes }: { notes: Note[] }) =>
   notes.map((note) => (
     <div key={note.name} style={{ margin: '5px 0' }}>
       <b>{note.name}</b> — {note.desc}

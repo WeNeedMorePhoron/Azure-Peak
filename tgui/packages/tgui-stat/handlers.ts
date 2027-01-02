@@ -17,6 +17,25 @@ import type {
 
 const turfIcons = new Map<string, string>();
 
+function toCell(value: unknown): Cell {
+  return value === null || value === undefined ? null : String(value);
+}
+
+function toRows(rows: unknown): Cell[][] {
+  return Array.isArray(rows)
+    ? rows.filter(Array.isArray).map((row) => row.map(toCell))
+    : [];
+}
+
+function toStatusParts(parts: unknown): StatusPart[] {
+  if (!Array.isArray(parts)) {
+    return [];
+  }
+  return parts
+    .filter((part) => part !== null && part !== undefined)
+    .map((part) => (Array.isArray(part) ? part.map(toCell) : String(part)));
+}
+
 function mergeVerbs(base: VerbEntry[], incoming: VerbEntry[]): VerbEntry[] {
   const seen = new Set<string>();
   for (const verb of base) {
@@ -86,20 +105,11 @@ export const handlers: Record<string, (payload: any) => void> = {
   },
 
   update_stat(payload: UpdateStat) {
-    const parts: StatusPart[] = [];
-    for (const part of payload?.global_data ?? []) {
-      if (part != null) {
-        parts.push(part);
-      }
-    }
+    const parts = toStatusParts(payload?.global_data);
     if (payload?.ping_str) {
-      parts.push(payload.ping_str);
+      parts.push(String(payload.ping_str));
     }
-    for (const part of payload?.other_str ?? []) {
-      if (part != null) {
-        parts.push(part);
-      }
-    }
+    parts.push(...toStatusParts(payload?.other_str));
     setStat('status', parts);
     if (
       getStat('currentTab') === DEFAULT_TAB &&
@@ -110,7 +120,7 @@ export const handlers: Record<string, (payload: any) => void> = {
   },
 
   update_stats(payload: string[]) {
-    setStat('stats', payload ?? []);
+    setStat('stats', Array.isArray(payload) ? payload.map(String) : []);
   },
 
   add_stats_tab() {
@@ -123,8 +133,8 @@ export const handlers: Record<string, (payload: any) => void> = {
 
   update_mc(payload: UpdateMc) {
     setStat('mc', [
-      ['', 'Location:', payload?.coord_entry],
-      ...(payload?.mc_data ?? []),
+      ['', 'Location:', toCell(payload?.coord_entry)],
+      ...toRows(payload?.mc_data),
     ]);
   },
 
@@ -144,12 +154,12 @@ export const handlers: Record<string, (payload: any) => void> = {
   },
 
   update_tickets(payload: Cell[][]) {
-    setStat('tickets', payload ?? []);
+    setStat('tickets', toRows(payload));
     addPermanentTab('Tickets');
   },
 
   update_sdql2(payload: Cell[][]) {
-    const rows = payload ?? [];
+    const rows = toRows(payload);
     setStat('sdql2', rows);
     if (rows.length > 0) {
       addPermanentTab('SDQL2');

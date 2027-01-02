@@ -1027,12 +1027,8 @@ Traitors and the like can also be revived with the previous role mostly intact.
 		return
 
 	log_admin_view(C, "had their playtime viewed")
-	var/list/body = list()
-	body += "<html><head><title>Playtime for [C.key]</title></head><BODY>"
-	body += C.get_exp_breakdown()
-	body += "<BR><A href='?_src_=holder;[HrefToken()];toggleexempt=[REF(C)]'>Toggle Exempt status</A>"
-	body += "</BODY></HTML>"
-	usr << browse(body.Join(), "window=playerplaytime[C.ckey];size=550x615")
+	var/datum/reference_window/playtime/playtime = new(C, TRUE)
+	playtime.ui_interact(usr)
 
 /datum/admins/proc/toggle_exempt_status(client/C)
 	if(!check_rights(R_ADMIN))

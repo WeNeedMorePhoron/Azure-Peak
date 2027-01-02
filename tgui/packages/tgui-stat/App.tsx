@@ -49,17 +49,30 @@ function TabBar() {
   );
 }
 
+const RETRY_DELAY = 1000;
+
 type BoundaryProps = { children: ReactNode };
 type BoundaryState = { failed: boolean };
 
 class TabBoundary extends Component<BoundaryProps, BoundaryState> {
   state: BoundaryState = { failed: false };
+  retryTimer: ReturnType<typeof setTimeout> | undefined;
+  lastError = '';
 
   static getDerivedStateFromError(): BoundaryState {
     return { failed: true };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => {
+      this.setState({ failed: false });
+    }, RETRY_DELAY);
+    const summary = String(error);
+    if (summary === this.lastError) {
+      return;
+    }
+    this.lastError = summary;
     Byond.sendMessage({
       type: 'log',
       ns: 'tgui-stat',
@@ -67,11 +80,15 @@ class TabBoundary extends Component<BoundaryProps, BoundaryState> {
     });
   }
 
+  componentWillUnmount(): void {
+    clearTimeout(this.retryTimer);
+  }
+
   render(): ReactNode {
     if (this.state.failed) {
       return (
         <div>
-          This tab failed to draw.{' '}
+          This tab failed to draw. Trying again...{' '}
           <a href="#" onClick={() => window.location.reload()}>
             Reload the panel
           </a>

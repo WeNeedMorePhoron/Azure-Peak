@@ -120,13 +120,7 @@
 
 /datum/outfit/job/roguetown/mercenary/warscholar_pontifex
 	var/detailcolor
-	var/sidearm_selected
 	allowed_patrons = list(/datum/patron/old_god)
-
-/datum/outfit/job/roguetown/mercenary/warscholar_pontifex/Topic(href, href_list)
-	. = ..()
-	if(href_list["sidearm"])
-		sidearm_selected = href_list["sidearm"]
 
 /datum/outfit/job/roguetown/mercenary/warscholar_pontifex/pre_equip(mob/living/carbon/human/H)
 	..()
@@ -143,20 +137,7 @@
 	if(momentum)
 		momentum.set_chant("unarmed")
 
-	sidearm_selected = null
-	var/chant_html = get_spellfist_chant_html(src, H)
-	H << browse(chant_html, "window=spellfist_tutorial;size=650x700")
-	onclose(H, "spellfist_tutorial", src)
-
-	var/open_time = world.time
-	while(!sidearm_selected && world.time - open_time < 5 MINUTES)
-		stoplag(1)
-	H << browse(null, "window=spellfist_tutorial")
-
-	if(!sidearm_selected)
-		sidearm_selected = "katar"
-
-	switch(sidearm_selected)
+	switch(prompt_spellfist_sidearm(H))
 		if("katar")
 			H.put_in_hands(new /obj/item/rogueweapon/katar(H))
 		if("knuckledusters")

@@ -69,6 +69,11 @@
 	. = menu.wait(H)
 	qdel(menu)
 
+/datum/outfit/job/roguetown/proc/prompt_spellfist_sidearm(mob/living/carbon/human/H)
+	var/datum/spellblade_chant_menu/spellfist/menu = new
+	. = menu.wait(H)
+	qdel(menu)
+
 // SNOWFLAKE SNOWFLAKE SNOWFLAKE
 /datum/outfit/job/roguetown/proc/equip_spellblade_chant(mob/living/carbon/human/H, spellblade_chant_selected = "blade")
 	return

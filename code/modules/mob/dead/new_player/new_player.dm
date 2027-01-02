@@ -200,9 +200,7 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 /mob/dead/new_player/verb/do_rp_prompt()
 	set name = "Lore Primer"
 	set category = "IC.Memory"
-	var/datum/browser/popup = new(src, "Primer", "AZURE PEAK", 460, 550)
-	popup.set_content(build_lore_primer_content())
-	popup.open()
+	replace_reference_window(new /datum/reference_window/text/lore_primer(build_lore_primer_content()))
 
 /proc/get_job_unavailable_error_message(retval, jobtitle)
 	switch(retval)
@@ -651,7 +649,7 @@ GLOBAL_LIST_INIT(roleplay_readme, world.file2list("strings/rt/rp_prompt.txt"))
 		SStgui.close_uis(client.prefs)
 		client.prefs.close_subwindows(src)
 
-	src << browse(null, "window=actors")
+	SStgui.close_user_uis(src, GLOB.actors_manifest)
 
 // Used to make sure that a player has a valid job preference setup, used to knock players out of eligibility for anything if their prefs don't make sense.
 // A "valid job preference setup" in this situation means at least having one job set to low, or not having "return to lobby" enabled

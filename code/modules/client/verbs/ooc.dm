@@ -363,11 +363,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 		to_chat(usr, span_notice("Sorry, tracking is currently disabled."))
 		return
 
-	var/list/body = list()
-	body += "<html><head><title>Playtime for [key]</title></head><BODY>"
-	body += get_exp_breakdown()
-	body += "</BODY></HTML>"
-	usr << browse(body.Join(), "window=playerplaytime[ckey];size=550x615")
+	mob.replace_reference_window(new /datum/reference_window/playtime(src))
 
 /client/proc/show_previous_roundend_report()
 	set name = "Your Last Round"

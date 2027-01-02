@@ -1,12 +1,5 @@
 /client/proc/view_rogue_manifest()
-	var/dat
-	dat += "<h3>Round ID: [GLOB.rogue_round_id]</h1>"
-	for(var/X in GLOB.character_list)
-		dat += "[GLOB.character_list[X]]"
-
-	var/datum/browser/popup = new(src, "actors", "<center>Inhabitants of Azure Peak</center>", 500, 600)
-	popup.set_content(dat)
-	popup.open(FALSE)
+	mob.replace_reference_window(new /datum/reference_window/player_list)
 
 /client/verb/view_actors_manifest()
 	set category = "OOC"
