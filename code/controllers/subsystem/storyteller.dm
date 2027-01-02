@@ -3,10 +3,6 @@
 #define LAST_ROUND_STATS_STORYTELLER_VOTE "storyteller_vote"
 ///the duration into the round for which roundstart events are still valid to run
 #define ROUNDSTART_VALID_TIMEFRAME 3 MINUTES
-/// Width of a popup window that opens when user presses (?) and contains storyteller description
-#define DESC_POPUP_WIDTH 360
-/// Height of a popup window that opens when user presses (?) and contains storyteller description
-#define DESC_POPUP_HEIGHT 360
 /// A town combatant role counts as 1 + this value towards effective population
 #define TOWN_COMBATANT_ADDITIONAL_WEIGHT 2
 /// A half combatant (acolyte) counts as 1 + this value towards effective population
@@ -948,33 +944,6 @@ SUBSYSTEM_DEF(gamemode)
 		caps[label] = cap
 	return caps
 
-/// Compact pill row shown under a preset in the vote panel: each antag the preset opens and its max count, at a
-/// glance - no description or (?) needed. Pills take the pool's colour. Auto-derived from preset_antag_caps().
-/datum/controller/subsystem/gamemode/proc/preset_threat_tags(storyteller_type, color = "#555555")
-	var/list/caps = preset_antag_caps(storyteller_type)
-	if(!length(caps))
-		return ""
-	var/list/tags = list()
-	for(var/antag_name in caps)
-		tags += "<span style='display:inline-block;padding:0 5px;border-radius:7px;background:[color];color:#fff;font-size:0.64rem;font-weight:bold;white-space:nowrap;'>[antag_name] x[caps[antag_name]]</span>"
-	return "<div style='margin-top:3px;line-height:1.55;'>[jointext(tags, " ")]</div>"
-
-/datum/controller/subsystem/gamemode/proc/story_popup(storyteller_type)
-	if(!ispath(storyteller_type, /datum/storyteller))
-		return ""
-	var/datum/storyteller/storyboy = storytellers[storyteller_type]
-	if(!storyboy)
-		return ""
-	var/list/misc = story_misc(storyteller_type)
-	var/list/dat = list()
-	dat += "<div style='font-family:Verdana,sans-serif;font-size:12px;line-height:1.35;color:#e8e8e8;padding:4px 6px;'>"
-	dat += "<div style='font-size:14px;font-weight:bold;margin-bottom:4px;'>[storyboy.name]</div>"
-	dat += "<div style='margin-bottom:6px;color:#cfcfcf;'>[storyboy.vote_desc]</div>"
-	dat += "<div><b>This round:</b> [length(misc) ? english_list(misc) : "None"]</div>"
-	dat += "</div>"
-	return jointext(dat, "")
-
-
 /datum/controller/subsystem/gamemode/proc/storyteller_vote_result(html_contaminated)
 	var/matched_storyteller = FALSE
 	for(var/storyteller_type in storytellers)
@@ -1618,18 +1587,6 @@ SUBSYSTEM_DEF(gamemode)
 /datum/controller/subsystem/gamemode/Topic(href, href_list)
 	. = ..()
 	var/mob/user = usr
-	if(href_list["storyboy_details"])
-		var/datum/storyteller/storyboy = storytellers[text2path(href_list["storyboy_details"])]
-		if(!istype(storyboy))
-			return
-
-		var/datum/browser/popup = new(user, "storyboy_details", "[storyboy.name] - Gamemode Preset Details")
-		popup.width = DESC_POPUP_WIDTH
-		popup.height = DESC_POPUP_HEIGHT
-		popup.set_content(story_popup(storyboy.type))
-		popup.open()
-		return
-
 	if(!check_rights(R_ADMIN))
 		return
 	switch(href_list["panel"])
@@ -2184,8 +2141,6 @@ SUBSYSTEM_DEF(gamemode)
 #undef LAST_ROUND_STATS_FILE
 #undef LAST_ROUND_STATS_STORYTELLER_VOTE
 #undef ROUNDSTART_VALID_TIMEFRAME
-#undef DESC_POPUP_WIDTH
-#undef DESC_POPUP_HEIGHT
 #undef TOWN_COMBATANT_ADDITIONAL_WEIGHT
 #undef HALF_COMBATANT_ADDITIONAL_WEIGHT
 #undef ROUND_MIN_POP_TRIGGER

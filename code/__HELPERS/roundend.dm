@@ -324,119 +324,10 @@
 	else
 		CRASH("Attempted standard reboot without ticker roundend completion")
 
-//Common part of the report
-/datum/controller/subsystem/ticker/proc/build_roundend_report()
-	var/list/parts = list()
-
-	CHECK_TICK
-
-	//Antagonists
-	parts += antag_report()
-
-	CHECK_TICK
-
-	//Personal objectives
-	parts += personal_objectives_report()
-
-	CHECK_TICK
-	//Medals
-	parts += medal_report()
-
-	listclearnulls(parts)
-
-	return parts.Join()
-
-/datum/controller/subsystem/ticker/proc/survivor_report(client/C, popcount)
-	var/list/parts = list()
-	var/station_evacuated = round_end
-
-	if(GLOB.round_id)
-		var/statspage = CONFIG_GET(string/roundstatsurl)
-		var/info = statspage ? "<a href='?action=openLink&link=[url_encode(statspage)][GLOB.round_id]'>[GLOB.round_id]</a>" : GLOB.round_id
-		parts += "[FOURSPACES]Round ID: <b>[info]</b>"
-	parts += "[FOURSPACES]Shift Duration: <B>[DisplayTimeText(world.time - SSticker.round_start_time)]</B>"
-	var/total_players = GLOB.joined_player_list.len
-	if(total_players)
-		parts+= "[FOURSPACES]Total Population: <B>[total_players]</B>"
-		if(station_evacuated)
-			parts += "<BR>[FOURSPACES]Evacuation Rate: <B>[popcount[POPCOUNT_ESCAPEES]] ([PERCENT(popcount[POPCOUNT_ESCAPEES]/total_players)]%)</B>"
-		parts += "[FOURSPACES]Survival Rate: <B>[popcount[POPCOUNT_SURVIVORS]] ([PERCENT(popcount[POPCOUNT_SURVIVORS]/total_players)]%)</B>"
-		if(SSblackbox.first_death)
-			var/list/ded = SSblackbox.first_death
-			if(ded.len)
-				parts += "[FOURSPACES]First Death: <b>[ded["name"]], [ded["role"]], at [ded["area"]]. Damage taken: [ded["damage"]].[ded["last_words"] ? " Their last words were: \"[ded["last_words"]]\"" : ""]</b>"
-			//ignore this comment, it fixes the broken sytax parsing caused by the " above
-			else
-				parts += "[FOURSPACES]<i>Nobody died this shift!</i>"
-	return parts.Join("<br>")
-
-/client/proc/roundend_report_file()
-	return "data/roundend_reports/[ckey].html"
-
-/datum/controller/subsystem/ticker/proc/show_roundend_report(client/C, previous = FALSE)
-	var/datum/browser/roundend_report = new(C, "roundend")
-	roundend_report.width = 800
-	roundend_report.height = 600
-	var/content
-	var/filename = C.roundend_report_file()
-	if(!previous)
-		var/list/report_parts = list(personal_report(C), GLOB.common_report)
-		content = report_parts.Join()
-		remove_verb(C, /client/proc/show_previous_roundend_report)
-		fdel(filename)
-		text2file(content, filename)
-	else
-		content = file2text(filename)
-	roundend_report.set_content(content)
-	roundend_report.stylesheets = list()
-//	roundend_report.add_stylesheet("roundend", 'html/browser/roundend.css')
-//	roundend_report.add_stylesheet("font-awesome", 'html/font-awesome/css/all.min.css')
-	roundend_report.open(FALSE)
-
-/datum/controller/subsystem/ticker/proc/personal_report(client/C, popcount)
-	var/list/parts = list()
-	var/mob/M = C.mob
-	if(M.mind && !isnewplayer(M))
-		if(M.stat != DEAD && !isbrain(M))
-			if(round_end)
-				parts += "<div class='panel greenborder'>"
-				parts += "<span class='greentext'>I managed to survive the events on [station_name()] as [M.real_name].</span>"
-			else
-				parts += "<div class='panel greenborder'>"
-				parts += "<span class='greentext'>I managed to survive the events on [station_name()] as [M.real_name].</span>"
-
-		else
-			parts += "<div class='panel redborder'>"
-			parts += "<span class='redtext'>I did not survive the events on [station_name()]...</span>"
-	else
-		parts += "<div class='panel stationborder'>"
-	parts += "<br>"
-	parts += GLOB.survivor_report
-	parts += "</div>"
-
-	return parts.Join()
-
 /datum/controller/subsystem/ticker/proc/players_report()
 	for(var/client/C in GLOB.clients)
 		give_show_playerlist_button(C)
 		CHECK_TICK
-
-/datum/controller/subsystem/ticker/proc/display_report(popcount)
-	GLOB.common_report = build_roundend_report()
-	GLOB.survivor_report = survivor_report(popcount)
-	for(var/client/C in GLOB.clients)
-		show_roundend_report(C, FALSE)
-		give_show_report_button(C)
-		CHECK_TICK
-
-/datum/controller/subsystem/ticker/proc/medal_report()
-	if(GLOB.commendations.len)
-		var/list/parts = list()
-		parts += span_header("Medal Commendations:")
-		for (var/com in GLOB.commendations)
-			parts += com
-		return "<div class='panel stationborder'>[parts.Join("<br>")]</div>"
-	return ""
 
 /datum/controller/subsystem/ticker/proc/personal_objectives_report()
 	var/list/parts = list()
@@ -498,64 +389,8 @@
 
 	return parts.Join("<br>")
 
-/datum/controller/subsystem/ticker/proc/antag_report()
-	var/list/result = list()
-	var/list/all_teams = list()
-	var/list/all_antagonists = list()
-
-	for(var/datum/team/A in GLOB.antagonist_teams)
-		if(!A.members)
-			continue
-		all_teams |= A
-
-	for(var/datum/antagonist/A in GLOB.antagonists)
-		if(!A.owner)
-			continue
-		all_antagonists |= A
-
-	for(var/datum/team/T in all_teams)
-		result += T.roundend_report()
-		for(var/datum/antagonist/X in all_antagonists)
-			if(X.get_team() == T)
-				all_antagonists -= X
-		result += " "//newline between teams
-		CHECK_TICK
-
-	var/currrent_category
-	var/datum/antagonist/previous_category
-
-	sortTim(all_antagonists, GLOBAL_PROC_REF(cmp_antag_category))
-
-	for(var/datum/antagonist/A in all_antagonists)
-		if(!A.show_in_roundend)
-			continue
-		if(A.roundend_category != currrent_category)
-			if(previous_category)
-				result += previous_category.roundend_report_footer()
-				result += "</div>"
-			result += "<div class='panel redborder'>"
-			result += A.roundend_report_header()
-			currrent_category = A.roundend_category
-			previous_category = A
-		result += A.roundend_report()
-		result += "<br>"
-		CHECK_TICK
-
-	if(all_antagonists.len)
-		var/datum/antagonist/last = all_antagonists[all_antagonists.len]
-		result += last.roundend_report_footer()
-		result += "</div>"
-
-	return result.Join()
-
 /proc/cmp_antag_category(datum/antagonist/A,datum/antagonist/B)
 	return sorttext(B.roundend_category,A.roundend_category)
-
-/datum/controller/subsystem/ticker/proc/give_show_report_button(client/C)
-	var/datum/action/report/R = new
-	C.player_details.player_actions += R
-	R.Grant(C.mob)
-	to_chat(C,"<a href='?src=[REF(R)];report=1'>Show roundend report again</a>")
 
 /datum/controller/subsystem/ticker/proc/give_show_playerlist_button(client/C)
 	set waitfor = 0
@@ -563,24 +398,6 @@
 	to_chat(C,"<a href='byond://?src=[C];viewstats=1'>* View Chronicle *</a>")
 	C.open_chronicle()
 	C.commendsomeone(forced = TRUE)
-
-/datum/action/report
-	name = "Show roundend report"
-	button_icon_state = "round_end"
-
-/datum/action/report/Trigger()
-	if(owner && GLOB.common_report && SSticker.current_state == GAME_STATE_FINISHED)
-		SSticker.show_roundend_report(owner.client, FALSE)
-
-/datum/action/report/IsAvailable()
-	return 1
-
-/datum/action/report/Topic(href,href_list)
-	if(usr != owner)
-		return
-	if(href_list["report"])
-		Trigger()
-		return
 
 /proc/printplayer(datum/mind/ply, fleecheck)
 	var/jobtext = ""

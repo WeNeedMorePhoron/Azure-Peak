@@ -604,49 +604,7 @@
 
 // Head inventory.
 /obj/item/bodypart/head/dullahan/proc/show_inv(mob/user)
-	var/close = user.is_holding(src) || get_turf(src) == get_turf(user)
-	if(!close)
-		return
-
-	var/hidden_slots = NONE
-	var/obj/item/head_item = head_items["[SLOT_HEAD]"]
-	if(head_item)
-		hidden_slots |= head_item.flags_inv
-		if(transparent_protection)
-			hidden_slots |= head_item.transparent_protection
-
-	var/obj/item/wear_mask = head_items["[SLOT_WEAR_MASK]"]
-	var/list/dat = list()
-
-	dat += "<table>"
-
-	dat += "<tr><td><A href='?src=[REF(src)];item=[SLOT_HEAD]'>[(head_item && !(head_item.item_flags & ABSTRACT)) ? head_item : "<font color=grey>Head</font>"]</A></td></tr>"
-
-	if(hidden_slots & HIDEMASK)
-		dat += "<tr><td><font color=grey>Obscured</font></td></tr>"
-	else
-		dat += "<tr><td><A href='?src=[REF(src)];item=[SLOT_WEAR_MASK]'>[(wear_mask && !(wear_mask.item_flags & ABSTRACT)) ? wear_mask : "<font color=grey>Mask</font>"]</A></td></tr>"
-
-	dat += "<tr><td><hr></td></tr>"
-
-	dat += {"</table>"}
-	var/datum/browser/popup = new(user, "obj[REF(src)]", "[src]", 220, 250)
-	popup.set_content(dat.Join())
-	popup.open()
-
-/obj/item/bodypart/head/dullahan/Topic(href, href_list)
-	var/mob/user = usr
-	var/close = user.is_holding(src) || get_turf(src) == get_turf(user)
-
-	if(href_list["item"] && close)
-		var/obj/item/target_item = head_items[href_list["item"]]
-		if(target_item)
-			if(!(target_item.item_flags & ABSTRACT))
-				dropped_unequip(href_list["item"], user)
-				return
-		else
-			dropped_equip(href_list["item"], user)
-			return
+	user.open_strip_menu(src, /datum/strip_menu/dullahan_head)
 
 /obj/item/bodypart/head/dullahan/proc/dropped_unequip(slot, mob/user)
 	var/obj/item/target_item = head_items[slot]
@@ -663,13 +621,13 @@
 			user.put_in_hands(target_item)
 			head_items[slot] = null
 			update_icon_dropped()
-	if(user.is_holding(src) || get_turf(src) == get_turf(user))
-		show_inv(user)
 
 /obj/item/bodypart/head/dullahan/proc/dropped_equip(slot, mob/user)
 	var/obj/item/target_item = user.get_active_held_item()
-	if(target_item && (HAS_TRAIT(target_item, TRAIT_NODROP)))
-		to_chat(src, span_warning("I can't put \the [target_item.name] on [src], it's stuck to my hand!"))
+	if(!target_item)
+		return
+	if(HAS_TRAIT(target_item, TRAIT_NODROP))
+		to_chat(user, span_warning("I can't put \the [target_item.name] on [src], it's stuck to my hand!"))
 		return
 
 	if((slot != "[SLOT_WEAR_MASK]" && slot != "[SLOT_HEAD]") || istype(target_item, /obj/item/clothing/head/hooded))
@@ -693,5 +651,3 @@
 			head_items[slot] = target_item
 			target_item.forceMove(src)
 			update_icon_dropped()
-	if(user.is_holding(src) || get_turf(src) == get_turf(user))
-		show_inv(user)

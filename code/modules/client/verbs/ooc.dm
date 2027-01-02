@@ -365,13 +365,6 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 	mob.replace_reference_window(new /datum/reference_window/playtime(src))
 
-/client/proc/show_previous_roundend_report()
-	set name = "Your Last Round"
-	set category = "OOC"
-	set desc = ""
-
-	SSticker.show_roundend_report(src, TRUE)
-
 /client/verb/fit_viewport()
 	set name = "Fit Viewport"
 	set desc = ""

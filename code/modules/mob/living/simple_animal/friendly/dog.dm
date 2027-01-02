@@ -141,15 +141,7 @@
 /mob/living/simple_animal/pet/dog/corgi/show_inv(mob/user)
 	if(!user.canUseTopic(src, BE_CLOSE, FALSE, NO_TK))
 		return
-	user.set_machine(src)
-
-
-	var/dat =	"<div align='center'><b>Inventory of [name]</b></div><p>"
-	dat += "<br><B>Head:</B> <A href='?src=[REF(src)];[inventory_head ? "remove_inv=head'>[inventory_head]" : "add_inv=head'>Nothing"]</A>"
-	dat += "<br><B>Back:</B> <A href='?src=[REF(src)];[inventory_back ? "remove_inv=back'>[inventory_back]" : "add_inv=back'>Nothing"]</A>"
-
-	user << browse(dat, "window=mob[REF(src)];size=325x500")
-	onclose(user, "mob[REF(src)]")
+	user.open_strip_menu(src, /datum/strip_menu/corgi)
 
 /mob/living/simple_animal/pet/dog/corgi/getarmor(def_zone, type)
 	var/armorval = 0
@@ -192,81 +184,44 @@
 	..()
 	update_corgi_fluff()
 
-/mob/living/simple_animal/pet/dog/corgi/Topic(href, href_list)
-	if(!(iscarbon(usr) || !usr.canUseTopic(src, BE_CLOSE, FALSE, NO_TK)))
-		usr << browse(null, "window=mob[REF(src)]")
-		usr.unset_machine()
+/mob/living/simple_animal/pet/dog/corgi/proc/take_worn_item(mob/user, place)
+	var/obj/item/worn = (place == BODY_ZONE_HEAD) ? inventory_head : inventory_back
+	if(!worn)
+		return
+	if(place == BODY_ZONE_HEAD)
+		inventory_head = null
+	else
+		inventory_back = null
+	user.put_in_hands(worn)
+	update_corgi_fluff()
+	regenerate_icons()
+
+/mob/living/simple_animal/pet/dog/corgi/proc/place_on_back(obj/item/item_to_add, mob/user)
+	if(!item_to_add)
+		user.visible_message("<span class='notice'>[user] pets [src].</span>", "<span class='notice'>I rest your hand on [src]'s back for a moment.</span>")
 		return
 
-	//Removing from inventory
-	if(href_list["remove_inv"])
-		var/remove_from = href_list["remove_inv"]
-		switch(remove_from)
-			if(BODY_ZONE_HEAD)
-				if(inventory_head)
-					usr.put_in_hands(inventory_head)
-					inventory_head = null
-					update_corgi_fluff()
-					regenerate_icons()
-				else
-					to_chat(usr, "<span class='warning'>There is nothing to remove from its [remove_from]!</span>")
-					return
-			if("back")
-				if(inventory_back)
-					usr.put_in_hands(inventory_back)
-					inventory_back = null
-					update_corgi_fluff()
-					regenerate_icons()
-				else
-					to_chat(usr, "<span class='warning'>There is nothing to remove from its [remove_from]!</span>")
-					return
+	if(!user.temporarilyRemoveItemFromInventory(item_to_add))
+		to_chat(user, "<span class='warning'>\The [item_to_add] is stuck to your hand, you cannot put it on [src]'s back!</span>")
+		return
 
-		show_inv(usr)
+	//The objects that corgis can wear on their backs.
+	var/allowed = FALSE
+	if(ispath(item_to_add.dog_fashion, /datum/dog_fashion/back))
+		allowed = TRUE
 
-	//Adding things to inventory
-	else if(href_list["add_inv"])
-		var/add_to = href_list["add_inv"]
+	if(!allowed)
+		to_chat(user, "<span class='warning'>I set [item_to_add] on [src]'s back, but it falls off!</span>")
+		item_to_add.forceMove(drop_location())
+		if(prob(25))
+			step_rand(item_to_add)
+		dance_rotate(src, set_original_dir=TRUE)
+		return
 
-		switch(add_to)
-			if(BODY_ZONE_HEAD)
-				place_on_head(usr.get_active_held_item(),usr)
-
-			if("back")
-				if(inventory_back)
-					to_chat(usr, "<span class='warning'>It's already wearing something!</span>")
-					return
-				else
-					var/obj/item/item_to_add = usr.get_active_held_item()
-
-					if(!item_to_add)
-						usr.visible_message("<span class='notice'>[usr] pets [src].</span>", "<span class='notice'>I rest your hand on [src]'s back for a moment.</span>")
-						return
-
-					if(!usr.temporarilyRemoveItemFromInventory(item_to_add))
-						to_chat(usr, "<span class='warning'>\The [item_to_add] is stuck to your hand, you cannot put it on [src]'s back!</span>")
-						return
-
-					//The objects that corgis can wear on their backs.
-					var/allowed = FALSE
-					if(ispath(item_to_add.dog_fashion, /datum/dog_fashion/back))
-						allowed = TRUE
-
-					if(!allowed)
-						to_chat(usr, "<span class='warning'>I set [item_to_add] on [src]'s back, but it falls off!</span>")
-						item_to_add.forceMove(drop_location())
-						if(prob(25))
-							step_rand(item_to_add)
-						dance_rotate(src, set_original_dir=TRUE)
-						return
-
-					item_to_add.forceMove(src)
-					src.inventory_back = item_to_add
-					update_corgi_fluff()
-					regenerate_icons()
-
-		show_inv(usr)
-	else
-		return ..()
+	item_to_add.forceMove(src)
+	src.inventory_back = item_to_add
+	update_corgi_fluff()
+	regenerate_icons()
 
 //Corgis are supposed to be simpler, so only a select few objects can actually be put
 //to be compatible with them. The objects are below.
@@ -525,14 +480,6 @@
 	density = FALSE
 	pass_flags = PASSMOB
 	mob_size = MOB_SIZE_SMALL
-
-//puppies cannot wear anything.
-/mob/living/simple_animal/pet/dog/corgi/puppy/Topic(href, href_list)
-	if(href_list["remove_inv"] || href_list["add_inv"])
-		to_chat(usr, "<span class='warning'>I can't fit this on [src]!</span>")
-		return
-	..()
-
 
 /mob/living/simple_animal/pet/dog/corgi/puppy/void		//Tribute to the corgis born in nullspace
 	name = "\improper void puppy"

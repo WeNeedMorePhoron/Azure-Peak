@@ -1650,11 +1650,6 @@
 				if(what.doStrip(src, who))
 					log_combat(src, who, "stripped [what] off")
 
-	if(Adjacent(who)) //update inventory window
-		who.show_inv(src)
-	else
-		src << browse(null,"window=mob[REF(who)]")
-
 // The src mob is emptying an unclaimed corpse in one go, one do_after per item so it can be interrupted for partial loot
 /mob/living/stripPanelUnequipAll(mob/who, loot_filter = LOOT_FILTER_ALL)
 	var/mob/living/target = who
@@ -1725,11 +1720,6 @@
 		target.visible_message(span_warning("[src] loots [target]."), null, null, null, src)
 		to_chat(src, span_notice("I take [taken] thing\s from [target]."))
 
-	if(Adjacent(target)) //update inventory window
-		target.show_inv(src)
-	else
-		src << browse(null,"window=mob[REF(target)]")
-
 // The src mob is trying to place an item on someone
 // Override if a certain mob should be behave differently when placing items (can't, for example)
 /mob/living/stripPanelEquip(obj/item/what, mob/who, where)
@@ -1772,11 +1762,6 @@
 							what.forceMove(get_turf(who))
 					else
 						who.equip_to_slot(what, where, TRUE)
-
-		if(Adjacent(who)) //update inventory window
-			who.show_inv(src)
-		else
-			src << browse(null,"window=mob[REF(who)]")
 
 /mob/living/proc/do_jitter_animation(jitteriness)
 	var/amplitude = min(4, (jitteriness/100) + 1)

@@ -28,13 +28,11 @@ SUBSYSTEM_DEF(vote)
 	var/custom_vote_period = 0
 	var/mode = null
 	var/question = null
-	var/vote_height = 400
-	var/vote_width = 400
 	var/panel_refresh_interval = DEFAULT_VOTE_PANEL_REFRESH_INTERVAL
 	var/next_panel_refresh = 0
 	var/list/choices = list()
 	var/list/voted = list()
-	var/list/voting = list()
+	var/list/option_info = list()
 	var/list/vote_selections = list()
 	var/list/vote_powers = list()
 	var/list/storyteller_vote_log = list()
@@ -56,8 +54,7 @@ SUBSYSTEM_DEF(vote)
 			end_vote()
 		else if(world.time >= next_panel_refresh)
 			next_panel_refresh = world.time + panel_refresh_interval
-			for(var/client/C in voting)
-				show_vote(C)
+			SStgui.update_uis(src)
 
 /// Tallies the vote, closes the open panels, and clears state. Called when the timer expires, or by an external
 /// system (the lobby ticker closing the gamemode vote at the end buffer) to resolve it early.
@@ -65,35 +62,39 @@ SUBSYSTEM_DEF(vote)
 	if(!mode)
 		return
 	result()
-	for(var/client/C in voting)
-		C << browse(null, "window=vote;can_close=0;size=[vote_width]x[vote_height]")
+	SStgui.close_uis(src)
 	reset()
 
 
 /datum/controller/subsystem/vote/proc/show_vote(client/C)
-	if(!C)
+	if(!C?.mob)
 		return
-	var/datum/browser/noclose/client_popup = new(C, "vote", "Voting Panel", nwidth = vote_width, nheight = vote_height)
-	client_popup.set_window_options("can_close=0")
-	client_popup.width = vote_width
-	client_popup.height = vote_height
-	client_popup.set_content(interface(C))
-	client_popup.open(FALSE)
+	ui_interact(C.mob)
 
+/datum/controller/subsystem/vote/ui_state(mob/user)
+	return GLOB.tgui_always_state
+
+/datum/controller/subsystem/vote/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(ui)
+		return
+	if(mode == "storyteller" && !length(storyteller_vote_log))
+		load_storyteller_vote_log()
+	ui = new(user, src, "VotePanel")
+	ui.set_autoupdate(FALSE)
+	ui.open()
 
 /datum/controller/subsystem/vote/proc/reset()
 	initiator = null
 	time_remaining = 0
 	custom_vote_period = 0
-	vote_width = initial(vote_width)
-	vote_height = initial(vote_height)
 	panel_refresh_interval = initial(panel_refresh_interval)
 	next_panel_refresh = 0
 	mode = null
 	question = null
 	choices.Cut()
 	voted.Cut()
-	voting.Cut()
+	option_info.Cut()
 	vote_selections.Cut()
 	vote_powers.Cut()
 	storyteller_vote_log.Cut()
@@ -226,107 +227,24 @@ SUBSYSTEM_DEF(vote)
 			winners += option
 	return winners
 
-/datum/controller/subsystem/vote/proc/get_storyteller_pool_theme(pool_name)
-	var/list/theme = list(
-		"border" = "#5a5670",
-		"background" = "rgba(34,31,45,0.82)",
-		"title" = "#d8d2ff",
-		"meta" = "#bcb4e9",
-		"summary" = "#b8b1d8",
-		"entry" = "rgba(255,255,255,0.03)",
-		"link" = "#d8d2ff",
-		"selection_color" = "#ffdc7a",
-	)
-	switch(pool_name)
-		if(GAMEMODE_POOL_EXTENDED)
-			theme["border"] = "#7f878d"
-			theme["background"] = "#8e9499"
-			theme["title"] = "#1f2428"
-			theme["meta"] = "#3f474d"
-			theme["summary"] = "#4d565c"
-			theme["entry"] = "rgba(255,255,255,0.12)"
-			theme["link"] = "#d7fffb"
-			theme["selection_color"] = "#1f2428"
-		if(GAMEMODE_POOL_GUARANTEED)
-			theme["border"] = "#a43c3c"
-			theme["background"] = "#581414"
-			theme["title"] = "#ffd6d6"
-			theme["meta"] = "#f0aaaa"
-			theme["summary"] = "#e2a2a2"
-			theme["entry"] = "rgba(255,214,214,0.08)"
-			theme["link"] = "#ffd6d6"
-			theme["selection_color"] = "#ffd6d6"
-		if(GAMEMODE_POOL_NOANTAG)
-			theme["border"] = "#2b8c87"
-			theme["background"] = "#10464a"
-			theme["title"] = "#d7fffb"
-			theme["meta"] = "#98ddd8"
-			theme["summary"] = "#8ed0cb"
-			theme["entry"] = "rgba(215,255,251,0.08)"
-			theme["link"] = "#d7fffb"
-			theme["selection_color"] = "#d7fffb"
-	return theme
-
-/datum/controller/subsystem/vote/proc/render_storyteller_pool(list/choice_indices, pool_name, can_vote, selected_option)
-	if(!length(choice_indices))
-		return ""
-	var/list/pool_totals = get_storyteller_pool_totals()
-	var/pool_votes = pool_totals[pool_name] || 0
-	var/list/theme = get_storyteller_pool_theme(pool_name)
-	var/dat = "<div style='border:1px solid [theme["border"]];border-radius:8px;padding:7px 8px;background:[theme["background"]];min-height:100%;box-sizing:border-box;'>"
-	dat += "<div style='font-size:0.96rem;font-weight:bold;margin-bottom:6px;color:[theme["title"]];'>[pool_name] <span style='float:right;font-size:0.78rem;color:[theme["meta"]];'>[pool_votes] votepwr</span></div>"
-	dat += "<div style='display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:6px;'>"
-	for(var/index in choice_indices)
-		var/option_index = text2num(index)
-		var/choice_text = choices[option_index]
-		var/storyteller_type = get_storyteller_choice_type(choice_text)
-		var/votes = get_storyteller_effective_votes(choice_text)
-		var/vote_percent = get_storyteller_vote_percent(storyteller_type)
-		var/overdue_text = ""
-		if(vote_percent != STORYTELLER_VOTE_BASE_PERCENT)
-			var/reason = vote_percent > STORYTELLER_VOTE_BASE_PERCENT ? "overdue bonus" : "won recently"
-			overdue_text = "<div style='color:[theme["meta"]];font-size:0.7rem;font-style:italic;opacity:0.85;'>x[get_storyteller_vote_mult(storyteller_type)] [reason] ([choices[choice_text] || 0] cast)</div>"
-		var/is_selected = (selected_option == choice_text)
-		var/selected_color = theme["selection_color"]
-		var/selected_text = is_selected ? " <span style='color:[selected_color];font-size:0.76rem;font-weight:bold;'>(current)</span>" : ""
-		var/entry = "<div style='padding:5px 6px;border-radius:6px;background:[theme["entry"]];min-width:0;'>"
-		var/details_link = "<a href='?src=[REF(SSgamemode)];storyboy_details=[storyteller_type]' style='display:inline-block;margin-left:4px;color:[theme["meta"]];font-size:0.75rem;text-decoration:none;'>(?)</a>"
-		var/threat = SSgamemode.preset_threat_tags(storyteller_type, theme["border"])
-		if(can_vote)
-			entry += "<div><a href='?src=[REF(src)];vote=[option_index]' style='font-size:0.9rem;color:[theme["link"]];font-weight:bold;'>[choice_text]</a>[details_link][selected_text]</div>[threat]<div style='color:[theme["meta"]];font-size:0.76rem;'>[votes] votepwr</div>[overdue_text]"
-		else
-			entry += "<div><span style='font-size:0.9rem;font-weight:bold;'>[choice_text]</span>[details_link][selected_text]</div>[threat]<div style='color:[theme["meta"]];font-size:0.76rem;'>[votes] votepwr</div>[overdue_text]"
-		entry += "</div>"
-		dat += entry
-	dat += "</div></div>"
-	return dat
-
-/datum/controller/subsystem/vote/proc/render_storyteller_choices(can_vote, client/C)
-	var/list/pool_order = list(GAMEMODE_POOL_EXTENDED, GAMEMODE_POOL_GUARANTEED, GAMEMODE_POOL_NOANTAG)
-	var/list/pooled_indices = list()
-	var/selected_option = null
-	if(C)
-		selected_option = vote_selections[C.ckey]
-	for(var/pool_name in pool_order)
-		pooled_indices[pool_name] = list()
-
-	for(var/i = 1, i <= choices.len, i++)
-		var/choice_text = choices[i]
-		var/storyteller_type = get_storyteller_choice_type(choice_text)
-		var/pool_name = get_storyteller_vote_pool(storyteller_type)
-		if(!pool_name)
+/datum/controller/subsystem/vote/proc/build_option_info()
+	option_info.Cut()
+	for(var/option in choices)
+		var/storyteller_type = get_storyteller_choice_type(option)
+		var/datum/storyteller/preset = SSgamemode.storytellers[storyteller_type]
+		if(!preset)
 			continue
-		var/list/pool_choices = pooled_indices[pool_name]
-		pool_choices += "[i]"
-
-	var/dat = "<div style='margin-top:8px;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;align-items:start;'>"
-	for(var/pool_name in pool_order)
-		var/list/pool_choices = pooled_indices[pool_name]
-		if(!length(pool_choices))
-			continue
-		dat += render_storyteller_pool(pool_choices, pool_name, can_vote, selected_option)
-	dat += "</div>"
-	return dat
+		var/list/caps = SSgamemode.preset_antag_caps(storyteller_type)
+		var/list/threats = list()
+		for(var/antag_name in caps)
+			threats += list(list("name" = antag_name, "count" = caps[antag_name]))
+		var/list/misc = SSgamemode.story_misc(storyteller_type)
+		option_info[option] = list(
+			"pool" = get_storyteller_vote_pool(storyteller_type),
+			"desc" = preset.vote_desc,
+			"details" = "This round: [length(misc) ? english_list(misc) : "None"]",
+			"threats" = threats,
+		)
 
 /datum/controller/subsystem/vote/proc/get_result()
 	if(mode == "storyteller")
@@ -697,8 +615,7 @@ SUBSYSTEM_DEF(vote)
 			if("storyteller")
 				choices.Add(SSgamemode.storyteller_vote_choices())
 				load_storyteller_vote_multipliers()
-				vote_width = 900
-				vote_height = 600 // Give more room for storyteller
+				build_option_info()
 				panel_refresh_interval = STORYTELLER_VOTE_PANEL_REFRESH_INTERVAL
 			else
 				return FALSE
@@ -724,12 +641,12 @@ SUBSYSTEM_DEF(vote)
 				SEND_SOUND(M, vote_alert)
 		if(mode == "storyteller")
 			save_storyteller_vote_log(null, "active")
+		time_remaining = round(vp/10)
 		to_world("\n<font color='purple'><b>[text]</b>\nClick <a href='?src=[REF(src)]'>here</a> to place your vote.\nYou have [DisplayTimeText(vp)] to vote.</font>")
 		for(var/client/C in GLOB.clients)
 			if(!isliving(C.mob))
 				show_vote(C)
 		next_panel_refresh = world.time + panel_refresh_interval
-		time_remaining = round(vp/10)
 		return TRUE
 	return FALSE
 
@@ -745,161 +662,154 @@ SUBSYSTEM_DEF(vote)
 	if(!isliving(C.mob))
 		show_vote(C)
 
-/datum/controller/subsystem/vote/proc/interface(client/C)
-	if(!C)
-		return
-	var/admin = 0
-	var/trialmin = 0
-	if(C.holder)
-		admin = 1
-		if(check_rights_for(C, R_ADMIN))
-			trialmin = 1
-	voting |= C
+/datum/controller/subsystem/vote/ui_data(mob/user)
+	var/client/C = user.client
+	var/list/data = list(
+		"mode" = mode,
+		"heading" = question || (mode == "storyteller" ? "Gamemode" : capitalize("[mode]")),
+		"time_left" = max(time_remaining, 0),
+		"is_admin" = !!C?.holder,
+		"note" = null,
+		"options" = list(),
+		"pools" = list(),
+		"start" = list(),
+	)
+	if(!mode)
+		data["start"] = get_start_rows(C)
+		return data
 
-	if(mode)
-		if(question)
-			. += "<h2>Vote: '[question]'</h2>"
-		else
-			. += "<h2>Vote: [mode == "storyteller" ? "Gamemode" : capitalize(mode)]</h2>"
-		. += "Time Left: [time_remaining] s<hr>"
-		var/can_vote = can_client_vote(C)
-		if(!can_vote && istype(C.mob, /mob/dead/new_player))
-			. += "<div style='color:#e06b75;font-weight:bold;margin-bottom:6px;'>(READY UP TO VOTE)</div>"
+	var/can_vote = can_client_vote(C)
+	data["can_vote"] = can_vote
+	data["needs_ready"] = !can_vote && isnewplayer(user)
+	var/selected_option = vote_selections[user.ckey]
+	data["selected"] = selected_option ? choices.Find(selected_option) : null
+
+	var/list/options = list()
+	for(var/i in 1 to length(choices))
+		var/option = choices[i]
+		var/list/row = list(
+			"index" = i,
+			"name" = option,
+			"votes" = choices[option] || 0,
+		)
 		if(mode == "storyteller")
-			if(!length(storyteller_vote_log))
-				load_storyteller_vote_log()
-			var/pool_text = "Check the (?) for a description of each gamemode. Roundstart hard antags require [HARD_ANTAG_MIN_POP] active pop. To keep rounds varied, votes are scaled per gamemode: the one that just won drops to x[STORYTELLER_WIN_COOLDOWN_PERCENT / 100] and recovers +[STORYTELLER_OVERDUE_STEP_PERCENT]% each round, while gamemodes that keep losing gain +[STORYTELLER_OVERDUE_STEP_PERCENT]% each round (up to x[STORYTELLER_OVERDUE_MAX_PERCENT / 100]). Each option shows its current multiplier and how many votes were actually cast for it."
-			. += "<div style='color:#992414;font-size:0.9rem;margin-bottom:6px;'>[pool_text]</div>"
-			. += render_storyteller_choices(can_vote, C)
-		else
-			. += "<ul>"
-			var/selected_option = vote_selections[C.ckey]
-			for(var/i=1,i<=choices.len,i++)
-				var/choice_text = choices[i]
-				var/votes = choices[choice_text]
-				if(!votes)
-					votes = 0
-				var/selected_text = selected_option == choice_text ? " <b>(current vote)</b>" : ""
-				if(can_vote)
-					. += "<li><a href='?src=[REF(src)];vote=[i]'>[choice_text]</a>[selected_text] ([votes] votepwr)</li>"
-				else
-					. += "<li>[choice_text][selected_text] ([votes] votepwr)</li>"
-			. += "</ul>"
-		. += "<hr>"
-		if(admin)
-			. += "(<a href='?src=[REF(src)];vote=cancel'>Cancel Vote</a>) "
-			. += "(<a href='?src=[REF(src)];vote=end_early'>End Vote Early</a>) "
-	else
-		. += "<h2>Start a vote:</h2><hr><ul><li>"
-		//restart
-		var/avr = CONFIG_GET(flag/allow_vote_restart)
-		if(trialmin || avr)
-			. += "<a href='?src=[REF(src)];vote=restart'>Restart</a>"
-		else
-			. += "<font color='grey'>Restart (Disallowed)</font>"
-		if(trialmin)
-			. += "\t(<a href='?src=[REF(src)];vote=toggle_restart'>[avr ? "Allowed" : "Disallowed"]</a>)"
-		. += "</li><li>"
-		//gamemode
-		var/avm = CONFIG_GET(flag/allow_vote_mode)
-		if(trialmin || avm)
-			. += "<a href='?src=[REF(src)];vote=gamemode'>GameMode</a>"
-		else
-			. += "<font color='grey'>GameMode (Disallowed)</font>"
-		if(trialmin)
-			. += "\t(<a href='?src=[REF(src)];vote=toggle_gamemode'>[avm ? "Allowed" : "Disallowed"]</a>)"
+			row["cast"] = row["votes"]
+			row["votes"] = get_storyteller_effective_votes(option)
+			row["mult"] = get_storyteller_vote_mult(get_storyteller_choice_type(option))
+			row += option_info[option] || list()
+		options += list(row)
+	data["options"] = options
 
-		. += "</li>"
-		//map
-		var/avmap = CONFIG_GET(flag/allow_vote_map)
-		if(trialmin || avmap)
-			. += "<a href='?src=[REF(src)];vote=map'>Map</a>"
-		else
-			. += "<font color='grey'>Map (Disallowed)</font>"
-		if(trialmin)
-			. += "\t(<a href='?src=[REF(src)];vote=toggle_map'>[avmap ? "Allowed" : "Disallowed"]</a>)"
+	if(mode == "storyteller")
+		data["note"] = "Check the (?) for a description of each gamemode. Roundstart hard antags require [HARD_ANTAG_MIN_POP] active pop. To keep rounds varied, votes are scaled per gamemode: the one that just won drops to x[STORYTELLER_WIN_COOLDOWN_PERCENT / 100] and recovers +[STORYTELLER_OVERDUE_STEP_PERCENT]% each round, while gamemodes that keep losing gain +[STORYTELLER_OVERDUE_STEP_PERCENT]% each round (up to x[STORYTELLER_OVERDUE_MAX_PERCENT / 100]). Each option shows its current multiplier and how many votes were actually cast for it."
+		var/list/pool_totals = get_storyteller_pool_totals()
+		var/list/pools = list()
+		for(var/pool_name in list(GAMEMODE_POOL_EXTENDED, GAMEMODE_POOL_GUARANTEED, GAMEMODE_POOL_NOANTAG))
+			if(isnull(pool_totals[pool_name]))
+				continue
+			pools += list(list("name" = pool_name, "votes" = pool_totals[pool_name]))
+		data["pools"] = pools
+	return data
 
-		. += "</li>"
-		//custom
-		if(trialmin)
-			. += "<li><a href='?src=[REF(src)];vote=custom'>Custom</a></li>"
-		. += "</ul><hr>"
-	. += "<a href='?src=[REF(src)];vote=close' style='position:absolute;top:8px;right:18px;padding:3px 8px;border:1px solid #6e2b33;border-radius:999px;background:rgba(18,12,14,0.96);color:#e06b75;font-size:0.8rem;font-weight:bold;text-decoration:none;line-height:1.2;'>Close</a>"
-	return .
+/datum/controller/subsystem/vote/proc/get_start_rows(client/C)
+	var/trialmin = !!C?.holder && check_rights_for(C, R_ADMIN)
+	var/list/rows = list(
+		start_row("restart", "Restart", CONFIG_GET(flag/allow_vote_restart), trialmin),
+		start_row("gamemode", "GameMode", CONFIG_GET(flag/allow_vote_mode), trialmin),
+		start_row("map", "Map", CONFIG_GET(flag/allow_vote_map), trialmin),
+	)
+	if(trialmin)
+		rows += list(list("id" = "custom", "name" = "Custom", "allowed" = TRUE, "can_start" = TRUE, "can_toggle" = FALSE))
+	return rows
 
+/datum/controller/subsystem/vote/proc/start_row(id, name, allowed, trialmin)
+	return list("id" = id, "name" = name, "allowed" = allowed, "can_start" = trialmin || allowed, "can_toggle" = trialmin)
 
-/datum/controller/subsystem/vote/Topic(href,href_list[],hsrc)
-	if(!usr || !usr.client)
-		return	//not necessary but meh...just in-case somebody does something stupid
-
-	var/trialmin = 0
-	if(usr.client.holder)
-		if(check_rights_for(usr.client, R_ADMIN))
-			trialmin = 1
-
-	switch(href_list["vote"])
-		if("close")
-			voting -= usr.client
-			usr << browse(null, "window=vote")
-			return
+/datum/controller/subsystem/vote/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	var/mob/user = ui.user
+	if(!user?.client)
+		return
+	switch(action)
+		if("vote")
+			submit_vote(round(text2num("[params["index"]]")))
+			ui.send_update()
+		if("toggle")
+			toggle_vote_type(user, params["type"])
+			ui.send_update()
+		if("start")
+			INVOKE_ASYNC(src, PROC_REF(start_from_panel), user, params["type"])
 		if("end_early")
-			if(usr.client.holder)
-				if(!mode)
-					return
-				if(alert(usr, "End this [mode] vote in 5 seconds?", "End Vote Early", "Yes", "No") != "Yes")
-					return
-				if(!mode)
-					return
-				// Shorten the period so the normal fire() countdown resolves the vote 5 seconds from now.
-				var/new_period = world.time + 5 SECONDS - started_time
-				if(new_period < (custom_vote_period || CONFIG_GET(number/vote_period)))
-					custom_vote_period = new_period
-					time_remaining = 5
-				log_admin("[key_name(usr)] ended the [mode] vote early.")
-				message_admins("[key_name_admin(usr)] ended the [mode] vote early.")
-				to_world("\n<font color='purple'><b>The [mode == "storyteller" ? "gamemode" : mode] vote will end in 5 seconds!</b></font>")
-				for(var/client/C in voting)
-					show_vote(C)
+			INVOKE_ASYNC(src, PROC_REF(end_vote_early), user)
 		if("cancel")
-			if(usr.client.holder)
-				if(!mode)
-					return
-				if(alert(usr, "Are you sure you want to cancel this [mode] vote?", "Cancel Vote", "Yes", "No") != "Yes")
-					return
-				if(!mode)
-					return
-				if(mode == "storyteller")
-					save_storyteller_vote_log(null, "cancelled")
-				if(mode == "endround")
-					GLOB.round_timer = world.time + ROUND_EXTENSION_TIME // admin cancels an endround, defaults to same as continue playing
-				log_admin("[key_name(usr)] canceled the [mode] vote.")
-				message_admins("[key_name_admin(usr)] canceled the [mode] vote.")
-				reset()
+			INVOKE_ASYNC(src, PROC_REF(cancel_vote), user)
 
-		if("toggle_restart")
-			if(usr.client.holder && trialmin)
-				CONFIG_SET(flag/allow_vote_restart, !CONFIG_GET(flag/allow_vote_restart))
-		if("toggle_gamemode")
-			if(usr.client.holder && trialmin)
-				CONFIG_SET(flag/allow_vote_mode, !CONFIG_GET(flag/allow_vote_mode))
-		if("toggle_map")
-			if(usr.client.holder && trialmin)
-				CONFIG_SET(flag/allow_vote_map, !CONFIG_GET(flag/allow_vote_map))
+/datum/controller/subsystem/vote/proc/toggle_vote_type(mob/user, vote_type)
+	if(!user.client.holder || !check_rights_for(user.client, R_ADMIN))
+		return
+	switch(vote_type)
 		if("restart")
-			if(CONFIG_GET(flag/allow_vote_restart) || usr.client.holder)
-				initiate_vote("restart",usr.key)
+			CONFIG_SET(flag/allow_vote_restart, !CONFIG_GET(flag/allow_vote_restart))
 		if("gamemode")
-			if(CONFIG_GET(flag/allow_vote_mode) || usr.client.holder)
-				initiate_vote("gamemode",usr.key)
+			CONFIG_SET(flag/allow_vote_mode, !CONFIG_GET(flag/allow_vote_mode))
 		if("map")
-			if(CONFIG_GET(flag/allow_vote_map) || usr.client.holder)
-				initiate_vote("map",usr.key)
-		if("custom")
-			if(usr.client.holder)
-				initiate_vote("custom",usr.key)
-		else
-			submit_vote(round(text2num(href_list["vote"])))
-	usr.vote()
+			CONFIG_SET(flag/allow_vote_map, !CONFIG_GET(flag/allow_vote_map))
+
+/datum/controller/subsystem/vote/proc/start_from_panel(mob/user, vote_type)
+	if(!(vote_type in list("restart", "gamemode", "map", "custom")))
+		return
+	var/allowed = FALSE
+	switch(vote_type)
+		if("restart")
+			allowed = CONFIG_GET(flag/allow_vote_restart)
+		if("gamemode")
+			allowed = CONFIG_GET(flag/allow_vote_mode)
+		if("map")
+			allowed = CONFIG_GET(flag/allow_vote_map)
+	if(!allowed && !user.client.holder)
+		return
+	initiate_vote(vote_type, user.key)
+	show_vote(user.client)
+
+/datum/controller/subsystem/vote/proc/end_vote_early(mob/user)
+	if(!user.client.holder || !mode)
+		return
+	if(alert(user, "End this [mode] vote in 5 seconds?", "End Vote Early", "Yes", "No") != "Yes")
+		return
+	if(!mode)
+		return
+	// Shorten the period so the normal fire() countdown resolves the vote 5 seconds from now.
+	var/new_period = world.time + 5 SECONDS - started_time
+	if(new_period < (custom_vote_period || CONFIG_GET(number/vote_period)))
+		custom_vote_period = new_period
+		time_remaining = 5
+	log_admin("[key_name(user)] ended the [mode] vote early.")
+	message_admins("[key_name_admin(user)] ended the [mode] vote early.")
+	to_world("\n<font color='purple'><b>The [mode == "storyteller" ? "gamemode" : mode] vote will end in 5 seconds!</b></font>")
+	SStgui.update_uis(src)
+
+/datum/controller/subsystem/vote/proc/cancel_vote(mob/user)
+	if(!user.client.holder || !mode)
+		return
+	if(alert(user, "Are you sure you want to cancel this [mode] vote?", "Cancel Vote", "Yes", "No") != "Yes")
+		return
+	if(!mode)
+		return
+	if(mode == "storyteller")
+		save_storyteller_vote_log(null, "cancelled")
+	if(mode == "endround")
+		GLOB.round_timer = world.time + ROUND_EXTENSION_TIME // admin cancels an endround, defaults to same as continue playing
+	log_admin("[key_name(user)] canceled the [mode] vote.")
+	message_admins("[key_name_admin(user)] canceled the [mode] vote.")
+	SStgui.close_uis(src)
+	reset()
+
+/datum/controller/subsystem/vote/Topic(href, list/href_list, hsrc)
+	if(!usr?.client)
+		return
+	show_vote(usr.client)
 
 /datum/controller/subsystem/vote/proc/remove_action_buttons()
 	for(var/v in generated_actions)
