@@ -24,6 +24,7 @@
 	data["time_remaining"] = SSticker.GetTimeLeft()
 	data["ready_count"] = SSticker.totalPlayersReady
 	data["ready_jobs"] = SSlobbymenu.get_lobby_player_display()
+	data["actors"] = SSticker.current_state > GAME_STATE_PREGAME ? GLOB.actors_manifest.get_categories() : null
 
 	return data
 
@@ -49,9 +50,6 @@
 			return TRUE
 		if("migrants")
 			client.prefs.migrant.show_ui()
-			return TRUE
-		if("manifest")
-			client.view_actors_manifest()
 			return TRUE
 		if("observe")
 			make_me_an_observer()

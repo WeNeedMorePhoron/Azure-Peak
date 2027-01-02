@@ -24,7 +24,6 @@
 	wdefense = 10										//should be pretty baller
 	var/coverage = 50
 	var/heraldry_state = null
-	var/heraldry_preview = null
 	var/preset_heraldry = null
 	var/heraldry_x_offset = 0
 	var/heraldry_y_offset = 0
@@ -144,7 +143,6 @@
 /obj/item/rogueweapon/shield/proc/apply_heraldry(full_state)
 	cut_overlays()
 	heraldry_state = full_state
-	heraldry_preview = null
 	if(full_state)
 		var/icon/masked = mask_heraldry_to_shield(full_state)
 		var/mutable_appearance/M = mutable_appearance(masked)
@@ -152,91 +150,63 @@
 		add_overlay(M)
 	update_icon()
 
-/obj/item/rogueweapon/shield/proc/open_heraldry_ui(mob/user)
-	var/list/native = get_heraldry_options()
-	var/list/others = get_other_heraldry_options()
-	if(!length(native) && !length(others))
-		to_chat(user, span_warning("No heraldries available."))
+/obj/item/rogueweapon/shield/proc/get_heraldry_catalogue()
+	var/static/list/catalogues = list()
+	var/key = "[type]-[icon_state]"
+	if(!catalogues[key])
+		var/icon/bare = new /icon(icon, icon_state, SOUTH)
+		var/list/native = list()
+		for(var/heraldry_name in get_heraldry_options())
+			native += list(heraldry_entry("[icon_state]_[heraldry_name]", heraldry_name, bare))
+		var/list/generic = list()
+		for(var/heraldry_name in get_other_heraldry_options())
+			generic += list(heraldry_entry(heraldry_name, heraldry_name, bare))
+		catalogues[key] = list(
+			"blank" = icon2base64(bare),
+			"native" = native,
+			"generic" = generic,
+		)
+	return catalogues[key]
+
+/obj/item/rogueweapon/shield/proc/heraldry_entry(full_state, heraldry_name, icon/bare)
+	var/icon/combined = new /icon(bare)
+	combined.Blend(mask_heraldry_to_shield(full_state), ICON_OVERLAY)
+	return list("state" = full_state, "name" = heraldry_name, "image" = icon2base64(combined))
+
+/obj/item/rogueweapon/shield/proc/is_valid_heraldry(full_state)
+	if(!istext(full_state))
+		return FALSE
+	if(full_state in get_other_heraldry_options())
+		return TRUE
+	var/prefix = "[icon_state]_"
+	return findtext(full_state, prefix) == 1 && (copytext(full_state, length(prefix) + 1) in get_heraldry_options())
+
+/obj/item/rogueweapon/shield/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "ShieldHeraldry", "Shield Heraldry")
+		ui.open()
+
+/obj/item/rogueweapon/shield/ui_static_data(mob/user)
+	var/list/data = list("shield" = name)
+	return data + get_heraldry_catalogue()
+
+/obj/item/rogueweapon/shield/ui_data(mob/user)
+	return list("applied" = heraldry_state)
+
+/obj/item/rogueweapon/shield/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(. || !ishuman(ui.user))
 		return
-
-	var/datum/browser/menu = new(user, "shield_heraldry", "Shield Heraldry", 800, 650, src)
-	var/list/dat = list()
-	dat += "<head><style>"
-	dat += "body { background-color: #2b2b2b; color: #d4d4d4; font-family: Arial, sans-serif; text-align: center; margin: 8px; }"
-	dat += "h3 { margin: 4px 0; color: #c8a84e; }"
-	dat += "h4 { margin: 8px 0 4px; color: #a89060; font-size: 13px; }"
-	dat += ".preview img, .grid img { image-rendering: pixelated; image-rendering: crisp-edges; }"
-	dat += ".grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 4px 0; }"
-	dat += ".hopt { display: inline-block; padding: 3px; border: 2px solid #444; text-align: center; text-decoration: none; color: #d4d4d4; vertical-align: top; }"
-	dat += ".hopt:hover { border-color: #c8a84e; }"
-	dat += ".hopt.sel { border-color: #ffd700; background-color: #3a3520; }"
-	dat += ".hopt small { font-size: 10px; display: block; }"
-	dat += ".actions { margin-top: 10px; }"
-	dat += ".actions a { color: #c8a84e; text-decoration: none; padding: 4px 12px; border: 1px solid #c8a84e; margin: 0 4px; }"
-	dat += ".actions a:hover { background-color: #c8a84e; color: #1a1a1a; }"
-	dat += "</style></head>"
-	dat += "<body>"
-	dat += "<h3>Shield Heraldry</h3>"
-
-	var/active = heraldry_preview || heraldry_state
-	dat += "<div class='preview'>"
-	if(active)
-		var/icon/raw_preview
-		var/list/flat_check = icon_states('icons/roguetown/weapons/shield_heraldry_flat.dmi')
-		if(active in flat_check)
-			raw_preview = new /icon('icons/roguetown/weapons/shield_heraldry_flat.dmi', active)
-		else
-			raw_preview = new /icon('icons/roguetown/weapons/legacy_shield_heraldry.dmi', active)
-		var/icon/masked_heraldry = mask_heraldry_to_shield(active)
-		var/icon/combined_preview = new /icon(icon, icon_state)
-		combined_preview.Blend(masked_heraldry, ICON_OVERLAY)
-		dat += "<img src='data:image/png;base64,[icon2base64(raw_preview)]' width='96' height='96'>"
-		dat += "<img src='data:image/png;base64,[icon2base64(combined_preview)]' width='96' height='96'>"
-		var/display_name = active
-		if(findtext(active, "[icon_state]_") == 1)
-			display_name = copytext(active, length("[icon_state]_") + 1)
-		dat += "<br>[display_name]"
-	else
-		var/icon/shield_preview = new /icon(icon, icon_state, SOUTH)
-		dat += "<img src='data:image/png;base64,[icon2base64(shield_preview)]' width='96' height='96'>"
-		dat += "<br><small>No heraldry selected</small>"
-	dat += "</div>"
-
-	if(length(native))
-		dat += "<h4>This Shield</h4>"
-		dat += "<div class='grid'>"
-		for(var/h_name in native)
-			var/full = "[icon_state]_[h_name]"
-			var/icon/h_icon = new /icon('icons/roguetown/weapons/legacy_shield_heraldry.dmi', full, SOUTH)
-			var/sel_class = (active == full) ? " sel" : ""
-			dat += "<a href='?src=\ref[src];pick_heraldry=[url_encode(full)]' class='hopt[sel_class]'>"
-			dat += "<img src='data:image/png;base64,[icon2base64(h_icon)]' width='48' height='48'>"
-			dat += "<small>[h_name]</small></a>"
-		dat += "</div>"
-
-	if(length(others))
-		dat += "<h4>Generic Heraldry</h4>"
-		dat += "<div class='grid'>"
-		for(var/full_state in others)
-			var/icon/o_raw = new /icon('icons/roguetown/weapons/shield_heraldry_flat.dmi', full_state)
-			var/icon/o_masked = mask_heraldry_to_shield(full_state)
-			var/sel_class = (active == full_state) ? " sel" : ""
-			dat += "<a href='?src=\ref[src];pick_heraldry=[url_encode(full_state)]' class='hopt[sel_class]'>"
-			dat += "<img src='data:image/png;base64,[icon2base64(o_raw)]' width='48' height='48'>"
-			dat += "<img src='data:image/png;base64,[icon2base64(o_masked)]' width='48' height='48'>"
-			dat += "<small>[full_state]</small></a>"
-		dat += "</div>"
-
-	dat += "<div class='actions'>"
-	if(active)
-		dat += "<a href='?src=\ref[src];apply_heraldry=1'>Apply</a>"
-	if(heraldry_state)
-		dat += "<a href='?src=\ref[src];clear_heraldry=1'>Remove</a>"
-	dat += "</div>"
-	dat += "</body>"
-
-	menu.set_content("<html>[dat.Join("")]</html>")
-	menu.open()
+	switch(action)
+		if("apply")
+			if(!is_valid_heraldry(params["state"]))
+				return
+			apply_heraldry(params["state"])
+			return TRUE
+		if("clear")
+			apply_heraldry(null)
+			return TRUE
 
 /obj/item/rogueweapon/shield/proc/has_heraldry_mask()
 	var/mask_state = "[icon_state]_mask"
@@ -249,7 +219,6 @@
 		return
 	// Clear heraldry so the player can re-apply it after repairing
 	heraldry_state = null
-	heraldry_preview = null
 
 /obj/item/rogueweapon/shield/attack_right(mob/user)
 	if(!has_heraldry_mask())
@@ -257,28 +226,10 @@
 		return ..()
 	if(heraldry_state)
 		return ..()
-	open_heraldry_ui(user)
-
-/obj/item/rogueweapon/shield/Topic(href, href_list)
-	. = ..()
-	if(.)
+	if(!length(get_heraldry_options()) && !length(get_other_heraldry_options()))
+		to_chat(user, span_warning("No heraldries available."))
 		return
-	if(!ishuman(usr))
-		return
-	if(!usr.canUseTopic(src, BE_CLOSE, NO_DEXTERITY))
-		return
-
-	if(href_list["pick_heraldry"])
-		heraldry_preview = href_list["pick_heraldry"]
-		open_heraldry_ui(usr)
-	else if(href_list["apply_heraldry"])
-		var/to_apply = heraldry_preview || heraldry_state
-		if(to_apply)
-			apply_heraldry(to_apply)
-		open_heraldry_ui(usr)
-	else if(href_list["clear_heraldry"])
-		apply_heraldry(null)
-		open_heraldry_ui(usr)
+	ui_interact(user)
 
 // Wooden Shields.
 	// Anything made from wood, leather, or other non-alloyed compounds.

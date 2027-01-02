@@ -10,7 +10,7 @@ import {
   ParchmentPage,
 } from './common/parchment';
 
-type Slot = {
+export type Slot = {
   label: string;
   item: string | null;
   obscured: BooleanLike;
@@ -57,19 +57,7 @@ export const StripMenu = () => {
             style={{ flex: 1, minHeight: 0 }}
           >
             <div className="Parchment__Scroll">
-              {groups.map((slots, index) => (
-                <div
-                  key={index}
-                  style={{
-                    padding: '3px 0',
-                    borderTop: index ? `1px solid ${INK_FAINT}` : undefined,
-                  }}
-                >
-                  {slots.map((slot, row) => (
-                    <SlotRow key={row} slot={slot} />
-                  ))}
-                </div>
-              ))}
+              <SlotGroups groups={groups} />
             </div>
           </div>
         </ParchmentPage>
@@ -77,6 +65,21 @@ export const StripMenu = () => {
     </Window>
   );
 };
+
+export const SlotGroups = (props: { groups: Slot[][] }) =>
+  props.groups.map((slots, index) => (
+    <div
+      key={index}
+      style={{
+        padding: '3px 0',
+        borderTop: index ? `1px solid ${INK_FAINT}` : undefined,
+      }}
+    >
+      {slots.map((slot, row) => (
+        <SlotRow key={row} slot={slot} />
+      ))}
+    </div>
+  ));
 
 const SlotRow = (props: { slot: Slot }) => {
   const { act } = useBackend();

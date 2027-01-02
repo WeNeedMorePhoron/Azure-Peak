@@ -7,10 +7,14 @@ import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import {
   choiceButtonStyle,
+  FONT_LEAD,
   INK_SOFT,
   InkButton,
+  LOOSE_INK,
   ParchmentPage,
   SEAL_RED,
+  TITLE,
+  tintedInk,
 } from './common/parchment';
 import { useCountdown } from './common/useCountdown';
 
@@ -53,7 +57,6 @@ type PoolTheme = {
   background: string;
   title: string;
   meta: string;
-  entry: string;
 };
 
 const POOL_THEMES: Record<string, PoolTheme> = {
@@ -62,21 +65,18 @@ const POOL_THEMES: Record<string, PoolTheme> = {
     background: '#8e9499',
     title: '#1f2428',
     meta: '#2f363b',
-    entry: 'rgba(255,255,255,0.16)',
   },
   ASCENDANT: {
     border: '#a43c3c',
     background: '#581414',
     title: '#ffd6d6',
     meta: '#f0aaaa',
-    entry: 'rgba(255,214,214,0.08)',
   },
   TEN: {
     border: '#2b8c87',
     background: '#10464a',
     title: '#d7fffb',
     meta: '#98ddd8',
-    entry: 'rgba(215,255,251,0.08)',
   },
 };
 
@@ -98,39 +98,40 @@ export const VotePanel = () => {
       <Window.Content>
         <ParchmentPage style={{ height: '100%', padding: '10px 12px' }}>
           <div
-            className="Parchment__Sheet Parchment__Sheet--list"
-            style={{ flex: 1, minHeight: 0 }}
+            style={{
+              display: 'flex',
+              flexShrink: 0,
+              justifyContent: 'space-between',
+              marginBottom: '8px',
+              color: TITLE,
+              fontSize: FONT_LEAD,
+            }}
           >
-            <div
-              className="Parchment__Header"
-              style={{ display: 'flex', justifyContent: 'space-between' }}
-            >
-              <span>
-                {mode ? `Vote: ${decodeHtmlEntities(heading)}` : 'Start a Vote'}
-              </span>
-              {!!mode && (
-                <span>Time Left: {formatTime(Math.round(timeLeft))}</span>
-              )}
+            <span>
+              {mode ? `Vote: ${decodeHtmlEntities(heading)}` : 'Start a Vote'}
+            </span>
+            {!!mode && (
+              <span>Time Left: {formatTime(Math.round(timeLeft))}</span>
+            )}
+          </div>
+          {!!needs_ready && (
+            <div style={{ color: SEAL_RED, marginBottom: '8px' }}>
+              Ready up to vote.
             </div>
-            <div className="Parchment__Scroll" style={{ padding: '10px' }}>
-              {!!needs_ready && (
-                <div style={{ color: SEAL_RED, marginBottom: '8px' }}>
-                  Ready up to vote.
-                </div>
-              )}
-              {!!note && (
-                <div style={{ color: INK_SOFT, marginBottom: '10px' }}>
-                  {note}
-                </div>
-              )}
-              {!mode && <StartRows />}
-              {wide && <Pools />}
-              {!!mode &&
-                !wide &&
-                options.map((option) => (
-                  <PlainOption key={option.index} option={option} />
-                ))}
-            </div>
+          )}
+          <div className="Parchment__Scroll" style={{ flex: 1 }}>
+            {!!note && (
+              <div style={{ color: LOOSE_INK, marginBottom: '10px' }}>
+                {note}
+              </div>
+            )}
+            {!mode && <StartRows />}
+            {wide && <Pools />}
+            {!!mode &&
+              !wide &&
+              options.map((option) => (
+                <PlainOption key={option.index} option={option} />
+              ))}
           </div>
           {!!mode && !!is_admin && (
             <div style={{ display: 'flex', gap: '10px', paddingTop: '8px' }}>
@@ -211,60 +212,36 @@ const PlainOption = (props: { option: Option }) => {
 const Pools = () => {
   const { pools, options } = useBackend<Data>().data;
 
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '8px',
-      }}
-    >
-      {pools.map(({ name, votes }) => {
-        const theme = POOL_THEMES[name];
-        return (
-          <div
-            key={name}
-            style={{
-              padding: '7px 8px',
-              border: `1px solid ${theme.border}`,
-              borderRadius: '2px',
-              background: theme.background,
-              color: theme.title,
-              textShadow: 'none',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                marginBottom: '4px',
-              }}
-            >
-              <span>{name}</span>
-              <span style={{ color: theme.meta }}>{votes} votepwr</span>
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: '6px',
-              }}
-            >
-              {options
-                .filter((option) => option.pool === name)
-                .map((option) => (
-                  <PoolOption
-                    key={option.index}
-                    option={option}
-                    theme={theme}
-                  />
-                ))}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return pools.map(({ name, votes }) => {
+    const theme = POOL_THEMES[name];
+    const entries = options.filter((option) => option.pool === name);
+    return (
+      <div key={name} style={{ marginBottom: '12px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginBottom: '4px',
+            color: tintedInk(theme.border),
+          }}
+        >
+          <span>{name}</span>
+          <span>{votes} votepwr</span>
+        </div>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `repeat(${Math.min(entries.length, 2)}, minmax(0, 1fr))`,
+            gap: '8px',
+          }}
+        >
+          {entries.map((option) => (
+            <PoolOption key={option.index} option={option} theme={theme} />
+          ))}
+        </div>
+      </div>
+    );
+  });
 };
 
 const PoolOption = (props: { option: Option; theme: PoolTheme }) => {
@@ -288,15 +265,16 @@ const PoolOption = (props: { option: Option; theme: PoolTheme }) => {
         display: 'flex',
         flexDirection: 'column',
         minWidth: 0,
-        padding: '6px 8px',
+        padding: '8px 12px',
         border: `1px solid ${selected ? theme.title : theme.border}`,
         borderRadius: '2px',
         outline: selected ? `1px solid ${theme.title}` : undefined,
-        background: theme.entry,
+        background: theme.background,
         color: theme.title,
         font: 'inherit',
         lineHeight: 1.35,
         textAlign: 'left',
+        textShadow: 'none',
         cursor: data.can_vote ? 'pointer' : 'default',
       }}
     >
@@ -312,27 +290,10 @@ const PoolOption = (props: { option: Option; theme: PoolTheme }) => {
         </span>
       </Spread>
       <span style={{ flex: 1, color: theme.meta }}>{option.desc}</span>
-      <span
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '4px',
-          margin: '4px 0',
-        }}
-      >
-        {option.threats?.map(({ name, count }) => (
-          <span
-            key={name}
-            style={{
-              padding: '0 6px',
-              borderRadius: '2px',
-              background: theme.border,
-              color: theme.border === '#7f878d' ? '#15191c' : '#fff',
-            }}
-          >
-            {name} x{count}
-          </span>
-        ))}
+      <span style={{ margin: '4px 0' }}>
+        {option.threats
+          ?.map(({ name, count }) => `${name} x${count}`)
+          .join(', ')}
       </span>
       <Spread>
         <span>{option.votes} votepwr</span>

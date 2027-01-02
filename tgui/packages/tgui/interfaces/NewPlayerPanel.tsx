@@ -6,6 +6,12 @@ import { round } from 'tgui-core/math';
 import { type BooleanLike, classes } from 'tgui-core/react';
 import { toTitleCase } from 'tgui-core/string';
 import {
+  type ActorCategoryData,
+  ActorsList,
+  ROSTER_COLUMNS,
+  rosterGridStyle,
+} from './ActorsManifest';
+import {
   INK_SOFT,
   InkButton,
   type InkButtonProps,
@@ -33,6 +39,7 @@ type Data = {
   time_remaining: number;
   ready_count: number;
   ready_jobs: Job[];
+  actors: ActorCategoryData[] | null;
 };
 
 enum TickerState {
@@ -59,33 +66,15 @@ export const NewPlayerPanel = () => {
     ticker_state,
   );
 
-  let calculatedHeight;
-  switch (ticker_state) {
-    case TickerState.Startup:
-    case TickerState.Pregame:
-      calculatedHeight = 760;
-      break;
-    case TickerState.Playing:
-      calculatedHeight = 460;
-      break;
-    case TickerState.SettingUp:
-    case TickerState.Finished:
-      calculatedHeight = 400;
-      break;
-  }
-
   return (
-    <Window
-      canClose={false}
-      width={isPreGame ? 1240 : 400}
-      height={calculatedHeight}>
+    <Window canClose={false} width={1240} height={760}>
       <Window.Content>
         <ParchmentPage style={{ height: '100%', padding: '8px 14px 12px' }}>
           <div style={{ display: 'flex', flex: 1, gap: '14px', minHeight: 0 }}>
             <div
               style={{
                 display: 'flex',
-                flex: isPreGame ? '0 0 340px' : 1,
+                flex: '0 0 340px',
                 flexDirection: 'column',
                 minWidth: 0,
               }}
@@ -99,7 +88,14 @@ export const NewPlayerPanel = () => {
               {ticker_state === TickerState.Playing ? <ActiveGame /> : null}
               {ticker_state === TickerState.Finished ? <FinishedGame /> : null}
             </div>
-            {isPreGame ? <ReadyRoster /> : null}
+            {isPreGame ? (
+              <ReadyRoster />
+            ) : (
+              <ActorsList
+                title="This Story's Actors"
+                categories={data.actors ?? []}
+              />
+            )}
           </div>
         </ParchmentPage>
       </Window.Content>
@@ -239,21 +235,6 @@ const PreGame = () => {
   );
 };
 
-const ROSTER_COLUMNS = [
-  [DepartmentEnum.NOBLEMEN, DepartmentEnum.COURTIERS, DepartmentEnum.RETINUE, DepartmentEnum.NONE],
-  [
-    DepartmentEnum.GARRISON,
-    DepartmentEnum.CHURCHMEN,
-    DepartmentEnum.INQUISITION,
-  ],
-  [DepartmentEnum.BURGHERS, DepartmentEnum.ATC, DepartmentEnum.PEASANTS],
-  [
-    DepartmentEnum.SIDEFOLK,
-    DepartmentEnum.WANDERERS,
-    DepartmentEnum.ANTAGONIST,
-  ],
-];
-
 const HIDDEN_WHEN_EMPTY = [DepartmentEnum.ANTAGONIST, DepartmentEnum.NONE];
 
 const ReadyRoster = () => {
@@ -272,17 +253,7 @@ const ReadyRoster = () => {
       style={{ flex: 1, minWidth: 0 }}
     >
       <div className="Parchment__Header">Classes</div>
-      <div
-        className="Parchment__Scroll"
-        style={{
-          display: 'grid',
-          flex: 1,
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-          alignItems: 'start',
-          gap: '0 8px',
-          padding: '8px',
-        }}
-      >
+      <div className="Parchment__Scroll" style={rosterGridStyle}>
         {ROSTER_COLUMNS.map((col) => (
           <div key={col[0]}>
             {col.map((dept) => (
@@ -350,7 +321,6 @@ const ActiveGame = () => {
             : 'Join Late'}
         </LobbyButton>
         <LobbyButton onClick={() => act('migrants')}>Migration</LobbyButton>
-        <LobbyButton onClick={() => act('manifest')}>Actors</LobbyButton>
         <LobbyButton onClick={() => act('observe')}>Voyeur</LobbyButton>
       </div>
     </div>

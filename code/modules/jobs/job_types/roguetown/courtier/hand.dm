@@ -276,7 +276,6 @@
 	name = "\improper sheaf of parchment" // innocuous to the casual observer
 	dropshrink = 0.8
 	desc = "A bound stack of papers. Each one contains details on an Agent of the Court. Useful to a spymaster, invaluable to an enemy of the Crown."
-	var/current_agent
 	icon = 'icons/roguetown/items/misc.dmi'
 	icon_state = "manuscript"
 	dir = WEST
@@ -291,61 +290,32 @@
 	if(!length(GLOB.court_agents))
 		to_chat(user, span_warning("Your files lie fallow; none of your agents are active in the region at the mote."))
 		return
-	refresh_window(user)
+	ui_interact(user)
 
-/obj/item/hand_files/proc/refresh_window(mob/user)
-	user << browse_rsc('html/book.png')
-	if(!current_agent) // display a table-of-contents menu
-		var/HTML = {"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
-			<html><head><style type=\"text/css\">
-			body { background-image:url('book.png');background-repeat: repeat; }</style></head><body scroll=yes><div style='
-			font-family: Georgia, Times New Roman, serif;
-			padding: 16px;
-			max-width: 800px;
-			margin: auto;
-			color: black;'><h2 style='margin: 4px; padding:0px;'>Hand's Files: Agents of the Court</h2><hr/><b>Current agents:</b>"}
-		for(var/realname in GLOB.court_agents)
-			HTML += "<br><a href='?src=[REF(src)];agent=[realname]'>[realname]</a>"
-		HTML += "<a href='?src=[REF(src)];close=1' style='position:absolute;right:15px;bottom:15px'>Close</a></div></body></html>"
-		user << browse(HTML, "window=hand_files;size=550x450;can_resize=1")
-	else
-		var/mob/living/carbon/human/agent = GLOB.court_agents[current_agent]
-		if(!agent || !istype(agent) || !agent.mind)
-			to_chat(user, span_warning("Invalid agent. This is a bug."))
-			return
-		var/list/agent_prefs = agent.mind.job_subprefs?["Court Agent"]
-		var/codename = agent_prefs?["codename"]
-		var/hand_notes_html = agent_prefs?["hand_file_notes"]
+/obj/item/hand_files/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "HandFiles", "Hand's Files: Agents of the Court")
+		ui.set_autoupdate(FALSE)
+		ui.open()
 
-		var/list/d_list = agent.get_mob_descriptors()
-		var/trait_desc = build_coalesce_description_nofluff(d_list, agent, list(MOB_DESCRIPTOR_SLOT_TRAIT), "%DESC1%")
-		var/stature_desc = build_coalesce_description_nofluff(d_list, agent, list(MOB_DESCRIPTOR_SLOT_STATURE), "%DESC1%")
-		var/descriptor_name = "[trait_desc] [stature_desc]"
-		var/HTML = {"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
-			<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><style type=\"text/css\">
-					body { background-image:url('book.png');background-repeat: repeat; color: #14103f}</style></head><body scroll=yes>
-					<div style='
-			font-family: Georgia, Times New Roman, serif;
-			padding: 16px;
-			max-width: 800px;
-			margin: auto;
-			color: black;'>
-					<h2 style='margin: 4px; padding:0px;'>Agent File: [html_encode(current_agent)]</h2><hr>
-			<b>Agent Name:</b> [html_encode(current_agent)]<br/>[codename ? "<b>Codename:</b> [codename]<br/>":""][(descriptor_name!= " ") ? "<b>Appearance:</b> [descriptor_name]<br/>" : ""]<b>Profession:</b> [agent.get_role_title()]
-			<hr/>
-			[hand_notes_html]
-			<hr/>
-			<a href='?src=[REF(src)];back=1' style='position:absolute;left:15px;bottom:15px'>Back</a><a href='?src=[REF(src)];close=1' style='position:absolute;right:15px;bottom:15px'>Close</a></div></body></html>"}
+/obj/item/hand_files/ui_data(mob/user)
+	var/list/agents = list()
+	for(var/realname in GLOB.court_agents)
+		agents += list(get_agent_file(realname))
+	return list("agents" = agents)
 
-		user << browse(HTML, "window=hand_files;size=550x450;can_resize=1")
+/obj/item/hand_files/proc/get_agent_file(realname)
+	. = list("name" = realname)
+	var/mob/living/carbon/human/agent = GLOB.court_agents[realname]
+	if(!istype(agent) || !agent.mind)
+		return
+	var/list/agent_prefs = agent.mind.job_subprefs?["Court Agent"]
+	.["codename"] = agent_prefs?["codename"]
+	.["notes"] = agent_prefs?["hand_file_notes"]
+	.["profession"] = agent.get_role_title()
 
-/obj/item/hand_files/Topic(href, href_list)
-	. = ..()
-	if(href_list["close"])
-		usr << browse(null, "window=hand_files")
-	if(href_list["back"])
-		current_agent = null
-		refresh_window(usr)
-	if(href_list["agent"])
-		current_agent = href_list["agent"]
-		refresh_window(usr)
+	var/list/d_list = agent.get_mob_descriptors()
+	var/trait_desc = build_coalesce_description_nofluff(d_list, agent, list(MOB_DESCRIPTOR_SLOT_TRAIT), "%DESC1%")
+	var/stature_desc = build_coalesce_description_nofluff(d_list, agent, list(MOB_DESCRIPTOR_SLOT_STATURE), "%DESC1%")
+	.["appearance"] = trim("[trait_desc] [stature_desc]")

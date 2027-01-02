@@ -11,6 +11,10 @@
 
 GLOBAL_DATUM_INIT(actors_manifest, /datum/actors_manifest, new)
 
+/datum/actors_manifest
+	var/list/cached_categories
+	var/cache_expires = 0
+
 /datum/actors_manifest/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(ui)
@@ -24,6 +28,15 @@ GLOBAL_DATUM_INIT(actors_manifest, /datum/actors_manifest, new)
 	return GLOB.always_state
 
 /datum/actors_manifest/ui_static_data(mob/user)
+	return list("categories" = get_categories())
+
+/datum/actors_manifest/proc/get_categories()
+	if(!cached_categories || world.time >= cache_expires)
+		cached_categories = build_categories()
+		cache_expires = world.time + 5 SECONDS
+	return cached_categories
+
+/datum/actors_manifest/proc/build_categories()
 	var/list/categories = list()
 	var/list/category_positions = get_actor_categories()
 	for(var/category_name in category_positions)
@@ -56,4 +69,4 @@ GLOBAL_DATUM_INIT(actors_manifest, /datum/actors_manifest, new)
 	var/list/category_list = list()
 	for(var/category_name in categories)
 		category_list += list(categories[category_name])
-	return list("categories" = category_list)
+	return category_list

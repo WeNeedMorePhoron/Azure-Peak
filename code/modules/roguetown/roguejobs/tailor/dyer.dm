@@ -11,11 +11,8 @@ GLOBAL_LIST_EMPTY(used_colors)
 	density = TRUE
 	anchored = TRUE
 	var/atom/movable/inserted
-	var/activecolor = "#FFFFFF"
-	var/activecolor_detail = "#FFFFFF"
-	var/activecolor_altdetail = "#FFFFFF"
+	var/list/active_colors = list("color" = "#FFFFFF", "detail" = "#FFFFFF", "altdetail" = "#FFFFFF")
 	var/list/preview_containers = list()
-	var/mob/preview_viewer
 	var/list/allowed_types = list(
 			/obj/item/clothing,
 			/obj/item/rogueweapon,
@@ -57,7 +54,7 @@ GLOBAL_LIST_EMPTY(used_colors)
 	GLOB.used_colors |= GLOB.pridelist
 
 /obj/machinery/gear_painter/Destroy()
-	clear_previews()
+	clear_all_previews()
 	if(inserted)
 		inserted.forceMove(drop_location())
 	return ..()
@@ -81,79 +78,148 @@ GLOBAL_LIST_EMPTY(used_colors)
 	user.visible_message(span_notice("[user] inserts [I] into [src]'s receptable."))
 
 	inserted = I
-	interact(user)
+	refresh_windows()
+	ui_interact(user)
 
 /obj/machinery/gear_painter/AllowDrop()
 	return FALSE
 
 /obj/machinery/gear_painter/attack_hand(mob/living/user)
-	interact(user)
+	ui_interact(user)
 
-/obj/machinery/gear_painter/proc/pick_dye(mob/user, current_color, prompt_title)
-	if(alert(user, "Input Choice", prompt_title, "Color Wheel", "Color Preset") == "Color Wheel")
-		var/c = sanitize_hexcolor(color_pick_sanitized(user, "Choose your dye:", "Dyes", current_color), 6, TRUE)
-		return (c == "#000000") ? "#FFFFFF" : c
+/obj/machinery/gear_painter/proc/pick_from_wheel(mob/user, current_color)
+	var/picked = color_pick_sanitized(user, "Choose your dye:", "Dyes", current_color)
+	if(!picked)
+		return null
+	picked = sanitize_hexcolor(picked, 6, TRUE)
+	return (picked == "#000000") ? "#FFFFFF" : picked
 
+/obj/machinery/gear_painter/proc/pick_from_presets(mob/user)
 	var/list/colors_to_pick = list()
 	if(GLOB.lordprimary)
 		colors_to_pick["Primary Keep Color"] = GLOB.lordprimary
 	if(GLOB.lordsecondary)
 		colors_to_pick["Secondary Keep Color"] = GLOB.lordsecondary
 	colors_to_pick += GLOB.used_colors.Copy()
-	var/picked = tgui_input_list(user, "Choose your dye:", "Dyes", null|colors_to_pick)
+	var/picked = tgui_input_list(user, "Choose your dye:", "Dyes", colors_to_pick)
 	if(!picked)
 		return null
 	return colors_to_pick[picked]
 
-/obj/machinery/gear_painter/interact(mob/user)
-	if(!is_operational())
-		return ..()
-	user.set_machine(src)
-	var/datum/browser/menu = new(user, "colormate","Dye Station", 500, 600, src)
-	var/list/dat = list("<TITLE>Dye Bin</TITLE><BR>")
-	if(!inserted)
-		dat += "No item inserted."
-		menu.set_content("<html>[dat.Join("")]</html>")
-		menu.open()
+/obj/machinery/gear_painter/proc/pick_dye(mob/user, channel, use_wheel)
+	var/picked = use_wheel ? pick_from_wheel(user, active_colors[channel]) : pick_from_presets(user)
+	if(!picked || QDELETED(src))
 		return
+	active_colors[channel] = picked
+	refresh_windows()
 
+/obj/machinery/gear_painter/proc/channel_available(channel)
 	var/obj/item/inserted_item = inserted
-	var/is_weapon = istype(inserted_item, /obj/item/rogueweapon)
+	if(!inserted_item)
+		return FALSE
+	switch(channel)
+		if("color")
+			return !istype(inserted_item, /obj/item/rogueweapon)
+		if("detail")
+			return !!inserted_item.detail_color
+		if("altdetail")
+			return !!inserted_item.altdetail_color
+	return FALSE
 
-	dat += "<div style='text-align:center;'>"
-	dat += get_preview_html(inserted_item, is_weapon, user)
-	dat += "</div><BR>"
+/obj/machinery/gear_painter/proc/paint_channel(channel, clear = FALSE)
+	var/obj/item/inserted_item = inserted
+	var/new_color = clear ? "#FFFFFF" : active_colors[channel]
+	switch(channel)
+		if("color")
+			if(clear)
+				inserted_item.remove_atom_colour(FIXED_COLOUR_PRIORITY)
+			else
+				inserted_item.add_atom_colour(new_color, FIXED_COLOUR_PRIORITY)
+		if("detail")
+			inserted_item.detail_color = new_color
+		if("altdetail")
+			inserted_item.altdetail_color = new_color
+	inserted_item.update_icon()
+	if(channel == "color")
+		if(!clear && inserted_item.glaze_bonus_pct > 0 && !inserted_item.glazed)
+			inserted_item.glazed = TRUE
+	else if(inserted_item.look_icon_state)
+		inserted_item.refresh_detail_overlay()
+	playsound(src, "bubbles", 50, 1)
 
-	dat += "Item inserted: [inserted]<BR><BR>"
+/obj/machinery/gear_painter/ui_interact(mob/user, datum/tgui/ui)
+	if(!is_operational())
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "DyeStation", name)
+		ui.open()
 
-	if(!is_weapon)
-		dat += "Color: <font color='[activecolor]'>&#10070;</font> "
-		dat += "<A href='?src=\ref[src];select=1'>Select new color.</A><BR>"
-		dat += "<A href='?src=\ref[src];paint_primary=1'>Apply new color</A> | "
-		dat += "<A href='?src=\ref[src];clear_primary=1'>Remove paintjob</A><BR>"
+/obj/machinery/gear_painter/ui_data(mob/user)
+	return list(
+		"item" = inserted?.name,
+		"previews" = get_previews(user),
+		"channels" = list(
+			channel_data("color", "Color"),
+			channel_data("detail", "Detail Color"),
+			channel_data("altdetail", "Alt. Detail Color"),
+		),
+	)
 
-	if(inserted_item.detail_color)
-		dat += "Detail Color: <font color='[activecolor_detail]'>&#10070;</font> "
-		dat += "<A href='?src=\ref[src];select_detail=1'>Select new detail color.</A><BR>"
-		dat += "<A href='?src=\ref[src];paint_detail=1'>Apply new color</A> | "
-		dat += "<A href='?src=\ref[src];clear_detail=1'>Remove paintjob</A><BR>"
+/obj/machinery/gear_painter/proc/channel_data(channel, label)
+	return list(
+		"id" = channel,
+		"name" = label,
+		"color" = active_colors[channel],
+		"available" = channel_available(channel),
+	)
 
-	if(inserted_item.altdetail_color)
-		dat += "Alt. Detail Color: <font color='[activecolor_altdetail]'>&#10070;</font> "
-		dat += "<A href='?src=\ref[src];select_altdetail=1'>Select new tertiary color.</A><BR>"
-		dat += "<A href='?src=\ref[src];paint_altdetail=1'>Apply new color</A> | "
-		dat += "<A href='?src=\ref[src];clear_altdetail=1'>Remove paintjob</A><BR>"
+/obj/machinery/gear_painter/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(action == "eject")
+		if(!inserted)
+			return
+		inserted.forceMove(drop_location())
+		inserted = null
+		refresh_windows()
+		return
+	var/channel = params["channel"]
+	if(!channel_available(channel))
+		return
+	switch(action)
+		if("wheel")
+			INVOKE_ASYNC(src, PROC_REF(pick_dye), ui.user, channel, TRUE)
+		if("preset")
+			INVOKE_ASYNC(src, PROC_REF(pick_dye), ui.user, channel, FALSE)
+		if("apply")
+			paint_channel(channel)
+			return TRUE
+		if("clear")
+			paint_channel(channel, clear = TRUE)
+			return TRUE
 
-	dat += "<BR><A href='?src=\ref[src];eject=1'>Eject item.</A><BR>"
-	menu.set_content("<html>[dat.Join("")]</html>")
-	menu.open()
+/obj/machinery/gear_painter/ui_close(mob/user)
+	. = ..()
+	clear_previews(user)
+	for(var/mob/viewer as anything in preview_containers)
+		if(QDELETED(viewer) || !viewer.client)
+			clear_previews(viewer)
 
-/obj/machinery/gear_painter/proc/clear_previews()
-	for(var/atom/movable/screen/container as anything in preview_containers)
-		preview_viewer?.remove_appearance(container)
+/obj/machinery/gear_painter/proc/refresh_windows()
+	clear_all_previews()
+	SStgui.update_uis(src)
+
+/obj/machinery/gear_painter/proc/clear_all_previews()
+	for(var/mob/viewer as anything in preview_containers)
+		clear_previews(viewer)
+
+/obj/machinery/gear_painter/proc/clear_previews(mob/viewer)
+	for(var/atom/movable/screen/container as anything in preview_containers[viewer])
+		viewer?.remove_appearance(container)
 		qdel(container)
-	preview_containers.Cut()
-	preview_viewer = null
+	preview_containers -= viewer
 
 /obj/machinery/gear_painter/proc/preview_layer(file, state, layer_color)
 	var/mutable_appearance/layer = mutable_appearance(file, state)
@@ -168,17 +234,25 @@ GLOBAL_LIST_EMPTY(used_colors)
 	stack.dir = SOUTH
 	return stack
 
-/obj/machinery/gear_painter/proc/preview_img(mob/user, mutable_appearance/preview)
-	var/atom/movable/screen/container = user.send_appearance(preview, duration = 0)
-	if(!container)
-		return ""
-	preview_containers += container
-	return "<img src='\ref[container]' style='vertical-align:middle; width:64px; height:64px; image-rendering: pixelated; image-rendering: crisp-edges;'>"
+/obj/machinery/gear_painter/proc/get_previews(mob/user)
+	. = list()
+	if(!inserted)
+		return
+	if(!preview_containers[user])
+		var/list/containers = list()
+		for(var/mutable_appearance/preview as anything in build_previews(inserted))
+			var/atom/movable/screen/container = user.send_appearance(preview, duration = 0)
+			if(container)
+				containers += container
+		preview_containers[user] = containers
+	for(var/atom/movable/screen/container as anything in preview_containers[user])
+		. += "\ref[container]"
 
-/obj/machinery/gear_painter/proc/get_preview_html(obj/item/preview_item, is_weapon, mob/user)
-	clear_previews()
-	preview_viewer = user
-
+/obj/machinery/gear_painter/proc/build_previews(obj/item/preview_item)
+	var/is_weapon = istype(preview_item, /obj/item/rogueweapon)
+	var/activecolor = active_colors["color"]
+	var/activecolor_detail = active_colors["detail"]
+	var/activecolor_altdetail = active_colors["altdetail"]
 	var/has_detail = preview_item.detail_tag && preview_item.detail_color
 	var/has_altdetail = preview_item.altdetail_tag && preview_item.altdetail_color
 
@@ -189,14 +263,14 @@ GLOBAL_LIST_EMPTY(used_colors)
 	if(has_altdetail)
 		item_preview.overlays += preview_layer(preview_item.icon, "[preview_item.icon_state][preview_item.altdetail_tag]", activecolor_altdetail)
 
-	var/dat = preview_img(user, item_preview)
+	. = list(item_preview)
 
 	if(!istype(preview_item, /obj/item/clothing))
-		return dat
+		return
 	var/obj/item/clothing/clothing_item = preview_item
 	var/mob_icon_to_use = clothing_item.mob_overlay_icon
 	if(!mob_icon_to_use)
-		return dat
+		return
 
 	var/worn_state = clothing_item.icon_state
 	var/mutable_appearance/worn_preview = preview_stack()
@@ -218,119 +292,7 @@ GLOBAL_LIST_EMPTY(used_colors)
 			if(icon_exists(sleeved, "l_[worn_state][preview_item.detail_tag]"))
 				worn_preview.overlays += preview_layer(sleeved, "l_[worn_state][preview_item.detail_tag]", activecolor_detail)
 
-	dat += " " + preview_img(user, worn_preview)
-	return dat
-
-/obj/machinery/gear_painter/ui_interact(mob/user, datum/tgui/ui)
-	interact(user)
-
-/obj/machinery/gear_painter/Topic(href, href_list)
-	. = ..()
-	if(.)
-		return
-
-	add_fingerprint(usr)
-
-	if(href_list["close"])
-		usr << browse(null, "window=colormate")
-		return
-
-	if(href_list["select"])
-		if(istype(inserted, /obj/item/rogueweapon))
-			return
-		var/c = pick_dye(usr, activecolor, "Primary Dye")
-		if(!c) return
-		activecolor = c
-		interact(usr)
-
-	if(href_list["select_detail"])
-		var/c = pick_dye(usr, activecolor_detail, "Secondary Dye")
-		if(!c) return
-		activecolor_detail = c
-		interact(usr)
-
-	if(href_list["select_altdetail"])
-		var/c = pick_dye(usr, activecolor_altdetail, "Tertiary Dye")
-		if(!c) return
-		activecolor_altdetail = c
-		interact(usr)
-
-	if(href_list["paint_primary"])
-		if(!inserted || istype(inserted, /obj/item/rogueweapon))
-			return
-		var/obj/item/inserted_item = inserted
-		inserted.add_atom_colour(activecolor, FIXED_COLOUR_PRIORITY)
-		inserted_item.update_icon()
-		if(inserted_item.glaze_bonus_pct > 0 && !inserted_item.glazed)
-			inserted_item.glazed = TRUE
-		playsound(src, "bubbles", 50, 1)
-		interact(usr)
-
-	if(href_list["paint_detail"])
-		if(!inserted)
-			return
-		var/obj/item/inserted_item = inserted
-		if(inserted_item.detail_color)
-			inserted_item.detail_color = activecolor_detail
-		inserted_item.update_icon()
-		if(inserted_item.look_icon_state)
-			inserted_item.refresh_detail_overlay()
-		playsound(src, "bubbles", 50, 1)
-		interact(usr)
-
-	if(href_list["paint_altdetail"])
-		if(!inserted)
-			return
-		var/obj/item/inserted_item = inserted
-		if(inserted_item.altdetail_color)
-			inserted_item.altdetail_color = activecolor_altdetail
-		inserted_item.update_icon()
-		if(inserted_item.look_icon_state)
-			inserted_item.refresh_detail_overlay()
-		playsound(src, "bubbles", 50, 1)
-		interact(usr)
-
-	if(href_list["clear_primary"])
-		if(!inserted || istype(inserted, /obj/item/rogueweapon))
-			return
-		var/obj/item/inserted_item = inserted
-		inserted.remove_atom_colour(FIXED_COLOUR_PRIORITY)
-		inserted_item.update_icon()
-		playsound(src, "bubbles", 50, 1)
-		interact(usr)
-
-	if(href_list["clear_detail"])
-		if(!inserted)
-			return
-		var/obj/item/inserted_item = inserted
-		if(inserted_item.detail_color)
-			inserted_item.detail_color = "#FFFFFF"
-		inserted_item.update_icon()
-		if(inserted_item.look_icon_state)
-			inserted_item.refresh_detail_overlay()
-		playsound(src, "bubbles", 50, 1)
-		interact(usr)
-
-	if(href_list["clear_altdetail"])
-		if(!inserted)
-			return
-		var/obj/item/inserted_item = inserted
-		if(inserted_item.altdetail_color)
-			inserted_item.altdetail_color = "#FFFFFF"
-		inserted_item.update_icon()
-		if(inserted_item.look_icon_state)
-			inserted_item.refresh_detail_overlay()
-		playsound(src, "bubbles", 50, 1)
-		interact(usr)
-
-	if(href_list["eject"])
-		if(!inserted)
-			return
-		inserted.forceMove(drop_location())
-		inserted = null
-		clear_previews()
-		interact(usr)
-
+	. += worn_preview
 
 // PAINTBRUSH
 

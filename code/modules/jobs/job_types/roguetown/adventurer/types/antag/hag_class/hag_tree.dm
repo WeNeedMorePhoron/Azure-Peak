@@ -75,119 +75,161 @@
 	GLOB.hag_trees -= src
 	return ..()
 
-/obj/structure/roguemachine/mossmother/proc/get_contents(is_hag = FALSE)
-	var/list/source = is_hag ? hag_stock : public_stock
-	var/title = is_hag ? "THE VEIL OF ROOTS" : "COMMON BLOSSOMS"
+/obj/structure/roguemachine/mossmother/proc/is_in_hut()
+	return istype(get_area(src), /area/rogue/indoors/shelter/bog_hag)
 
-	var/contents = "<center>[title]<BR>--------------<BR>"
-	for(var/path in source)
-		var/count = source[path]
-		var/name = initial(path:name)
-		contents += "[name] ([count]): <a href='?src=[REF(src)];harvest=[path];hag=[is_hag]'>[count > 0 ? "REAP" : "BARREN"]</a><BR>"
-	return contents + "</center>"
+/obj/structure/roguemachine/mossmother/proc/can_whisper(mob/user)
+	return (HAS_TRAIT(user, TRAIT_FEYBOUND) || HAS_TRAIT(user, TRAIT_FEYTOUCHED)) && length(GLOB.active_hags)
 
-/obj/structure/roguemachine/mossmother/Topic(href, href_list)
-	if(..()) return
-	if(!usr.canUseTopic(src, BE_CLOSE)) return
+/obj/structure/roguemachine/mossmother/proc/can_reap_secret(mob/user)
+	return HAS_TRAIT(user, TRAIT_ANCIENT_HAG) || can_whisper(user)
 
-	// Teleportation Execution
-	if(href_list["teleport_to"])
-		var/obj/structure/roguemachine/mossmother/target = locate(href_list["teleport_to"]) in GLOB.hag_trees
-		do_teleport(usr, target)
+/obj/structure/roguemachine/mossmother/proc/can_travel(mob/user)
+	return HAS_TRAIT(user, TRAIT_ANCIENT_HAG) || HAS_TRAIT(user, TRAIT_ROOT_WALKER) || !length(GLOB.hag_wards) || is_in_hut()
+
+/obj/structure/roguemachine/mossmother/proc/get_destinations(mob/user)
+	var/is_hag = HAS_TRAIT(user, TRAIT_ANCIENT_HAG)
+	if(!is_hag && !HAS_TRAIT(user, TRAIT_ROOT_WALKER))
+		return null
+	. = list()
+	for(var/obj/structure/roguemachine/mossmother/tree in GLOB.hag_trees)
+		if(tree == src)
+			continue
+		if(!is_hag && length(GLOB.hag_wards) && tree.is_in_hut())
+			continue
+		. += tree
+
+/obj/structure/roguemachine/mossmother/proc/get_stock_data(list/stock)
+	. = list()
+	for(var/obj/item/alch/hag_moss/moss as anything in stock)
+		. += list(list(
+			"path" = "[moss]",
+			"name" = initial(moss.name),
+			"color" = initial(moss.color),
+			"count" = stock[moss],
+		))
+
+/obj/structure/roguemachine/mossmother/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Mossmother", "The Mossmother")
+		ui.open()
+
+/obj/structure/roguemachine/mossmother/ui_data(mob/user)
+	var/list/trees = get_destinations(user)
+	var/list/destinations
+	if(!isnull(trees))
+		destinations = list()
+		for(var/obj/structure/roguemachine/mossmother/tree as anything in trees)
+			var/area/tree_area = get_area(tree)
+			destinations += list(list("ref" = REF(tree), "name" = tree_area ? tree_area.name : "Unknown Thicket"))
+	return list(
+		"harvesting" = harvesting,
+		"public_stock" = get_stock_data(public_stock),
+		"hag_stock" = can_reap_secret(user) ? get_stock_data(hag_stock) : null,
+		"can_travel" = !!can_travel(user),
+		"destinations" = destinations,
+		"travel_title" = HAS_TRAIT(user, TRAIT_ANCIENT_HAG) ? "The Deep Roots" : "The Whispering Roots",
+		"can_whisper" = !!can_whisper(user),
+	)
+
+/obj/structure/roguemachine/mossmother/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(. || ui.status != UI_INTERACTIVE)
+		return
+	var/mob/living/user = ui.user
+	if(!istype(user) || !user.canUseTopic(src, BE_CLOSE))
+		return
+	switch(action)
+		if("reap")
+			var/path = text2path(params["path"])
+			if(!path || (params["secret"] && !can_reap_secret(user)))
+				return
+			INVOKE_ASYNC(src, PROC_REF(harvest_moss), user, path, !!params["secret"])
+			return TRUE
+		if("travel")
+			if(!can_travel(user) || !isnull(get_destinations(user)))
+				return
+			INVOKE_ASYNC(src, PROC_REF(travel_mortal), user)
+			return TRUE
+		if("teleport")
+			var/obj/structure/roguemachine/mossmother/target = locate(params["ref"]) in get_destinations(user)
+			if(!target || !can_walk_deep_roots(user))
+				return
+			INVOKE_ASYNC(src, PROC_REF(do_teleport), user, target)
+			return TRUE
+		if("whisper")
+			if(!can_whisper(user))
+				return
+			INVOKE_ASYNC(src, PROC_REF(whisper_to_roots), user)
+			return TRUE
+
+/obj/structure/roguemachine/mossmother/proc/whisper_to_roots(mob/living/user)
+	var/message = sanitize(tgui_input_text(user, "WHAT DO YOU SAY?", "THE ROOTS HEAR ALL", encode = FALSE))
+	if(!message || QDELETED(src) || QDELETED(user) || !user.key)
+		return
+	if(!can_whisper(user) || !user.canUseTopic(src, BE_CLOSE))
+		return
+	to_chat(user, span_info("The roots shudder softly, carrying your message away..."))
+	for(var/mob/living/hag in GLOB.active_hags)
+		to_chat(hag, span_notice("You hear [user.real_name]'s voice faintly through the roots... \"[message]\""))
+
+/obj/structure/roguemachine/mossmother/proc/harvest_moss(mob/living/user, current_path, is_hag)
+	var/list/stock = is_hag ? hag_stock : public_stock
+	if(harvesting || isnull(stock[current_path]))
 		return
 
-	// Travel Menu Opening
-	if(href_list["action"] == "travel")
-		handle_travel(usr)
-		return
+	harvesting = TRUE
+	SStgui.update_uis(src)
+	var/harvest_count = 0
 
-	// Harvest Menu Opening (Public or Hag)
-	if(href_list["action"] == "public" || href_list["action"] == "hag")
-		var/is_hag = (href_list["action"] == "hag")
-		var/datum/browser/popup = new(usr, "moss_window", (is_hag ? "THE VEIL OF ROOTS" : "COMMON BLOSSOMS"), 400, 500)
-		popup.set_content(get_contents(is_hag))
-		popup.open()
-		return
+	while(TRUE)
+		if(QDELETED(user) || !user.canUseTopic(src, BE_CLOSE))
+			break
 
-	// Message the hag
-	if(href_list["action"] == "message")
-		var/input = sanitize(input(usr, "WHAT DO YOU SAY?", "THE ROOTS HEAR ALL") as text|null)
-		if(!input)
-			return
-		if(!usr.key)
-			return
-		to_chat(usr, span_info("The roots shudder softly, carrying your message away..."))
-		for(var/mob/living/H in GLOB.active_hags)
-			to_chat(H, span_notice("You hear [usr.real_name]'s voice faintly through the roots... \"[input]\""))
-		return
-	// Actual Harvesting
-	if(href_list["harvest"])
-		var/path = text2path(href_list["harvest"])
-		var/is_hag = text2num(href_list["hag"])
-		var/list/stock = is_hag ? hag_stock : public_stock
-
-		if(harvesting)
-			return
-
-		harvesting = TRUE
-		var/harvest_count = 0
-		var/current_path = path
-
-		// Keep harvesting until all stock is empty or user stops
-		while(TRUE)
-			// Check if user is still alive and nearby
-			if(!usr || QDELETED(usr) || !usr.canUseTopic(src, BE_CLOSE))
+		if(stock[current_path] <= 0)
+			var/found = FALSE
+			for(var/path in stock)
+				if(stock[path] > 0)
+					current_path = path
+					found = TRUE
+					break
+			if(!found)
 				break
 
-			// Check if current path has stock
-			if(stock[current_path] <= 0)
-				// Find any non-empty path
-				var/found = FALSE
-				for(var/p in stock)
-					if(stock[p] > 0)
-						current_path = p
-						found = TRUE
+		to_chat(user, span_notice("You continue to knit the moss from the roots..."))
+
+		if(!do_after(user, 1 SECONDS, target = src))
+			break
+
+		if(stock[current_path] > 0)
+			stock[current_path]--
+			harvest_count++
+
+			var/obj/structure/roguemachine/mossmother/destination_tree = null
+			var/is_fey = HAS_TRAIT(user, TRAIT_FEYBOUND)
+			if(is_fey)
+				for(var/obj/structure/roguemachine/mossmother/tree in GLOB.hag_trees)
+					if(tree.is_in_hut())
+						destination_tree = tree
 						break
-				if(!found)
-					break // No more moss available
 
-			to_chat(usr, span_notice("You continue to knit the moss from the roots..."))
+			if(destination_tree)
+				new current_path(get_turf(destination_tree))
+				if(prob(30))
+					to_chat(user, span_notice("The moss dissolves into the roots, flowing back toward the Hag's hearth as a silent tribute..."))
+				var/obj/effect/temp_visual/heal/H_energy = new /obj/effect/temp_visual/heal_rogue/hag(get_turf(destination_tree))
+				H_energy.color = "#4b5320"
+			else
+				new current_path(get_turf(src))
+			SStgui.update_uis(src)
+	harvesting = FALSE
+	SStgui.update_uis(src)
 
-			if(!do_after(usr, 1 SECONDS, target = src))
-				break // User stopped or was interrupted
-
-			if(stock[current_path] > 0)
-				stock[current_path]--
-				harvest_count++
-
-				var/obj/structure/roguemachine/mossmother/destination_tree = null
-				var/is_fey = HAS_TRAIT(usr, TRAIT_FEYBOUND)
-				if(is_fey)
-					for(var/obj/structure/roguemachine/mossmother/T in GLOB.hag_trees)
-						var/area/A = get_area(T)
-						if(istype(A, /area/rogue/indoors/shelter/bog_hag))
-							destination_tree = T
-							break
-
-				if((is_fey || is_hag) && destination_tree)
-					new current_path(get_turf(destination_tree))
-					if(is_fey && prob(30))
-						to_chat(usr, span_notice("The moss dissolves into the roots, flowing back toward the Hag's hearth as a silent tribute..."))
-					var/obj/effect/temp_visual/heal/H_energy = new /obj/effect/temp_visual/heal_rogue/hag(get_turf(destination_tree))
-					H_energy.color = "#4b5320"
-				else
-					new current_path(get_turf(src))
-		harvesting = FALSE
-
-		if(harvest_count > 0)
-			to_chat(usr, span_notice("You harvested [harvest_count] pieces of moss."))
-		else
-			to_chat(usr, span_warning("You stop harvesting."))
-
-		// Refresh the specific window with updated stock
-		var/datum/browser/popup = new(usr, "moss_window", (is_hag ? "THE VEIL OF ROOTS" : "COMMON BLOSSOMS"), 400, 500)
-		popup.set_content(get_contents(is_hag))
-		popup.open()
+	if(harvest_count > 0)
+		to_chat(user, span_notice("You harvested [harvest_count] pieces of moss."))
+	else
+		to_chat(user, span_warning("You stop harvesting."))
 
 /obj/structure/roguemachine/mossmother/attack_hand(mob/living/user)
 	if(..())
@@ -197,66 +239,19 @@
 		to_chat(user, span_warning("The Mossmother is unresponsive; the roots are still knitting."))
 		return
 
-	var/area/A = get_area(src)
-	var/is_in_hut = istype(A, /area/rogue/indoors/shelter/bog_hag)
-	var/contents = "<center>THE MOSSMOTHER<BR>--------------<BR>"
-	contents += "<a href='?src=[REF(src)];action=public'>[span_danger("Reap Common Blossoms")]</a><BR>"
+	ui_interact(user)
 
-	if(HAS_TRAIT(user, TRAIT_ANCIENT_HAG))
-		contents += "<a href='?src=[REF(src)];action=hag'>[span_danger("Reap Mother's Blood")]</a><BR>"
-		contents += "<a href='?src=[REF(src)];action=travel'>[span_boldnotice("Walk the Roots")]</a><BR>"
-	else if(!GLOB.hag_wards.len || is_in_hut)
-		contents += "<a href='?src=[REF(src)];action=travel'>[span_boldnotice("Walk the Roots")]</a><BR>"
-	else if (HAS_TRAIT(user, TRAIT_ROOT_WALKER))
-		contents += "<a href='?src=[REF(src)];action=travel'>[span_boldnotice("Walk the Roots")]</a><BR>"
-	if((HAS_TRAIT(user, TRAIT_FEYBOUND) || HAS_TRAIT(user, TRAIT_FEYTOUCHED)) && length(GLOB.active_hags))
-		contents += "<a href='?src=[REF(src)];action=hag'>[span_danger("Reap Mother's Blood")]</a><BR>"
-		contents += "<a href='?src=[REF(src)];action=message'>[span_boldnotice("Whisper to the Roots")]</a><BR>"
-	contents += "</center>"
-	var/datum/browser/popup = new(user, "mossmother", "The Mossmother", 300, 300)
-	popup.set_content(contents)
-	popup.open()
+/obj/structure/roguemachine/mossmother/proc/can_walk_deep_roots(mob/living/user)
+	if(!HAS_TRAIT(user, TRAIT_ANCIENT_HAG))
+		return TRUE
+	var/datum/component/hag_curio_tracker/tracker = user.GetComponent(/datum/component/hag_curio_tracker)
+	if(!tracker || tracker.hag_teleport_check())
+		return TRUE
+	to_chat(user, span_warning("Your soul is still too frayed from your last return to walk the deep roots. Wait a bit longer..."))
+	to_chat(user, span_warning("You will be sufficiently recovered in [round((tracker.last_revive_time + 5 MINUTES - world.time) / 10)] seconds."))
+	return FALSE
 
-/obj/structure/roguemachine/mossmother/proc/handle_travel(mob/living/user)
-	if(HAS_TRAIT(user, TRAIT_ANCIENT_HAG))
-		var/datum/component/hag_curio_tracker/tracker = user.GetComponent(/datum/component/hag_curio_tracker)
-
-		if(tracker && !tracker.hag_teleport_check())
-			to_chat(user, span_warning("Your soul is still too frayed from your last return to walk the deep roots. Wait a bit longer..."))
-			to_chat(user, span_warning("You will be sufficiently recovered in [round((tracker.last_revive_time + 5 MINUTES - world.time) / 10)] seconds."))
-			return
-
-		var/dat = "<center>THE DEEP ROOTS<BR>--------------<BR>"
-		for(var/obj/structure/roguemachine/mossmother/tree in GLOB.hag_trees)
-			if(tree == src)
-				continue
-			var/area/A = get_area(tree)
-			dat += "<a href='?src=[REF(src)];teleport_to=[REF(tree)]'>[A ? A.name : "Unknown Thicket"]</a><BR>"
-
-		dat += "</center>"
-		var/datum/browser/popup = new(user, "root_travel", "Root Travel", 300, 400)
-		popup.set_content(dat)
-		popup.open()
-		return
-
-	if(HAS_TRAIT(user, TRAIT_ROOT_WALKER))
-		var/dat = "<center>THE WHISPERING ROOTS<BR>--------------<BR>"
-		for(var/obj/structure/roguemachine/mossmother/tree in GLOB.hag_trees)
-			if(tree == src) continue
-
-			var/area/A = get_area(tree)
-			var/is_hut = istype(A, /area/rogue/indoors/shelter/bog_hag)
-			// If it's the hut, check if wards are destroyed. If not, don't show it.
-			if(is_hut && GLOB.hag_wards.len > 0)
-				continue
-			dat += "<a href='?src=[REF(src)];teleport_to=[REF(tree)]'>[A ? A.name : "Unknown Thicket"]</a><BR>"
-
-		dat += "</center>"
-		var/datum/browser/popup = new(user, "root_travel", "Root Travel", 300, 400)
-		popup.set_content(dat)
-		popup.open()
-		return
-
+/obj/structure/roguemachine/mossmother/proc/travel_mortal(mob/living/user)
 	// Mortal logic (Wards are gone)
 	var/area/my_area = get_area(src)
 	if(istype(my_area, /area/rogue/indoors/shelter/bog_hag))

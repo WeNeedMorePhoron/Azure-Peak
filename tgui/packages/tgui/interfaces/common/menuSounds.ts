@@ -43,6 +43,8 @@ const CLICKABLE =
   '[data-sfx], button, .Button, .ImageButton__container, .Tab, .Dropdown__control, .Dropdown__menu--entry, .TitleBar__close';
 const SILENT =
   '[data-sfx="none"], :disabled, [aria-disabled="true"], .Button--disabled, .ImageButton--disabled, .ImageButton--noAction';
+const NATIVE_CLICK = 'button, a[href], summary';
+const TICK_INPUT = 'input[type="checkbox"], input[type="radio"]';
 const CHECKBOX = '.fa-square-o, .fa-check-square-o';
 const BUTTONS_ONLY = '.PreferencesMenu';
 
@@ -52,7 +54,7 @@ const hasHandCursor = (target: Element) =>
 
 const cueForTarget = (target: EventTarget | null): Cue | null => {
   if (!(target instanceof Element)) return null;
-  if (target.closest(SILENT)) return null;
+  if (target.closest(SILENT) || target.matches(TICK_INPUT)) return null;
   const hit =
     target.closest(CLICKABLE) ?? (hasHandCursor(target) ? target : null);
   if (!hit) return null;
@@ -197,8 +199,7 @@ export const useClickSounds = (suspended: boolean) => {
   }, [active, set]);
 
   useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
+    const onClick = (event: MouseEvent) => {
       const cue = cueForTarget(event.target);
       if (cue) play(cue);
     };
@@ -206,7 +207,8 @@ export const useClickSounds = (suspended: boolean) => {
       if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
       if (
         event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement
+        event.target instanceof HTMLTextAreaElement ||
+        (event.target instanceof Element && event.target.closest(NATIVE_CLICK))
       ) {
         return;
       }
@@ -214,10 +216,10 @@ export const useClickSounds = (suspended: boolean) => {
       if (cue) play(cue);
     };
 
-    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('click', onClick, true);
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKeyDown, true);
     };
   }, []);
