@@ -156,6 +156,7 @@ export enum DepartmentFlag {
   WANDERERS = 1 << 8,
   INQUISITION = 1 << 9,
   ANTAGONIST = 1 << 10,
+  ATC = 1 << 12,
 }
 
 export enum DepartmentEnum {
@@ -168,6 +169,7 @@ export enum DepartmentEnum {
   CHURCHMEN = 'CHURCHMEN',
   INQUISITION = 'INQUISITION',
   ANTAGONIST = 'ANTAGONIST',
+  ATC = 'ATC',
   PEASANTS = 'PEASANTS',
   WANDERERS = 'WANDERERS',
   NONE = 'NONE',
@@ -185,6 +187,7 @@ export const DEPARTMENT_FLAG_TO_ENUM = {
   [DepartmentFlag.WANDERERS]: DepartmentEnum.WANDERERS,
   [DepartmentFlag.INQUISITION]: DepartmentEnum.INQUISITION,
   [DepartmentFlag.ANTAGONIST]: DepartmentEnum.ANTAGONIST,
+  [DepartmentFlag.ATC]: DepartmentEnum.ATC,
 };
 
 /** {@link ConstantData.combat_music} */

@@ -49,13 +49,14 @@ const COLS = [
     DepartmentEnum.CHURCHMEN,
     DepartmentEnum.INQUISITION,
     DepartmentEnum.BURGHERS,
-    DepartmentEnum.NONE,
+    DepartmentEnum.ATC,
   ],
   [
     DepartmentEnum.PEASANTS,
     DepartmentEnum.SIDEFOLK,
     DepartmentEnum.WANDERERS,
     DepartmentEnum.ANTAGONIST,
+    DepartmentEnum.NONE,
   ],
 ];
 
@@ -166,6 +167,7 @@ const DEPARTMENTS: Record<DepartmentEnum, { name: string; color?: string }> = {
   [DepartmentEnum.GARRISON]: { name: 'Garrison', color: '#123fd3' },
   [DepartmentEnum.CHURCHMEN]: { name: 'Church', color: '#d1ce00' },
   [DepartmentEnum.BURGHERS]: { name: 'Burghers', color: '#c88544' },
+  [DepartmentEnum.ATC]: { name: 'Azurian Trading Company', color: '#5b9bd5' },
   [DepartmentEnum.INQUISITION]: { name: 'Inquisition', color: '#cecece' },
   [DepartmentEnum.PEASANTS]: { name: 'Peasants', color: '#5e4017' },
   [DepartmentEnum.SIDEFOLK]: { name: 'Sidefolk', color: '#525252' },

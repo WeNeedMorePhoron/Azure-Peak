@@ -240,13 +240,13 @@ const PreGame = () => {
 };
 
 const ROSTER_COLUMNS = [
-  [DepartmentEnum.NOBLEMEN, DepartmentEnum.COURTIERS, DepartmentEnum.RETINUE],
+  [DepartmentEnum.NOBLEMEN, DepartmentEnum.COURTIERS, DepartmentEnum.RETINUE, DepartmentEnum.NONE],
   [
     DepartmentEnum.GARRISON,
     DepartmentEnum.CHURCHMEN,
     DepartmentEnum.INQUISITION,
   ],
-  [DepartmentEnum.BURGHERS, DepartmentEnum.NONE, DepartmentEnum.PEASANTS],
+  [DepartmentEnum.BURGHERS, DepartmentEnum.ATC, DepartmentEnum.PEASANTS],
   [
     DepartmentEnum.SIDEFOLK,
     DepartmentEnum.WANDERERS,
