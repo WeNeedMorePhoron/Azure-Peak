@@ -510,7 +510,7 @@ export const Orbit = () => {
   return (
     <Window
       title={isObserveMode ? 'Observe' : 'Orbit'}
-      width={460}
+      width={500}
       height={560}
     >
       <Window.Content>
@@ -554,6 +554,11 @@ export const Orbit = () => {
                     />
                   </Stack.Item>
                 )}
+                <Stack.Item>
+                  <Button icon="users" onClick={() => act('view_actors')}>
+                    Actors
+                  </Button>
+                </Stack.Item>
                 <Stack.Item>
                   <Button
                     icon="sync-alt"

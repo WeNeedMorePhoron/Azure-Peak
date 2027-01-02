@@ -992,6 +992,9 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		return TRUE
 
 	switch(action)
+		if("view_actors")
+			ui.user.client?.view_actors_manifest()
+			return TRUE
 		if("orbit")
 			var/ref = params["ref"]
 			if(!ref)

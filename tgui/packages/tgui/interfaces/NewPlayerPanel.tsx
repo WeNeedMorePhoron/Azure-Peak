@@ -17,9 +17,9 @@ import {
 } from './common/parchment';
 import { TegakiAnimation } from './common/TegakiAnimation';
 import {
-  DEPARTMENT_FLAG_TO_ENUM,
   DepartmentEnum,
   type DepartmentFlag,
+  departmentFromFlag,
 } from './PreferencesMenu/constant_data';
 import { DepartmentTitle } from './PreferencesMenu/tabs/CharacterCreator/subtabs/Class';
 
@@ -254,15 +254,15 @@ const ROSTER_COLUMNS = [
   ],
 ];
 
+const HIDDEN_WHEN_EMPTY = [DepartmentEnum.ANTAGONIST, DepartmentEnum.NONE];
+
 const ReadyRoster = () => {
   const { data } = useBackend<Data>();
   const { ready_jobs } = data;
 
   const jobsByDepartment: Partial<Record<DepartmentEnum, Job[]>> = {};
   for (const job of ready_jobs) {
-    const dept =
-      (job.department && DEPARTMENT_FLAG_TO_ENUM[job.department]) ||
-      DepartmentEnum.NONE;
+    const dept = departmentFromFlag(job.department);
     (jobsByDepartment[dept] ??= []).push(job);
   }
 
@@ -302,14 +302,18 @@ const ReadyRoster = () => {
 const RosterDepartment = (props: { dept: DepartmentEnum; jobs: Job[] }) => {
   const { dept, jobs } = props;
 
-  if (!jobs.length) {
+  const count = jobs.reduce((sum, job) => sum + Number(job.length), 0);
+
+  if (!count && HIDDEN_WHEN_EMPTY.includes(dept)) {
     return null;
   }
 
   return (
     <div style={{ marginBottom: '6px' }}>
       <div className="Parchment__Header" style={{ padding: '2px 8px' }}>
-        <DepartmentTitle dept={dept} />
+        <span style={{ opacity: count ? 1 : 0.55 }}>
+          <DepartmentTitle dept={dept} /> ({count})
+        </span>
       </div>
       {[...jobs]
         .sort((a, b) => a.order - b.order)

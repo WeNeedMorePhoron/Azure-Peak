@@ -176,7 +176,10 @@ const DEPARTMENTS: Record<DepartmentEnum, { name: string; color?: string }> = {
   [DepartmentEnum.NONE]: { name: 'Other' },
 };
 
-export const DepartmentTitle = (props: { dept: DepartmentEnum }) => {
+export const DepartmentTitle = (props: {
+  dept: DepartmentEnum;
+  label?: string;
+}) => {
   const { name, color } = DEPARTMENTS[props.dept];
 
   return (
@@ -186,7 +189,7 @@ export const DepartmentTitle = (props: { dept: DepartmentEnum }) => {
         className="PreferencesMenu__Class__Pip"
         style={{ backgroundColor: color }}
       />
-      {name}
+      {props.label ?? name}
     </>
   );
 };

@@ -190,6 +190,11 @@ export const DEPARTMENT_FLAG_TO_ENUM = {
   [DepartmentFlag.ATC]: DepartmentEnum.ATC,
 };
 
+export const departmentFromFlag = (
+  flag: DepartmentFlag | null,
+): DepartmentEnum =>
+  (flag && DEPARTMENT_FLAG_TO_ENUM[flag]) || DepartmentEnum.NONE;
+
 /** {@link ConstantData.combat_music} */
 export type ConstantCombatMusic = {
   type: string;

@@ -1567,9 +1567,8 @@ GLOBAL_LIST_INIT(duplicate_forbidden_vars,list(
 		))
 	return actor_data
 
-/proc/get_sorted_actors_list()
-	var/list/sorted_ckey_to_actor_data = list()
-	var/list/categories = list(
+/proc/get_actor_categories()
+	return list(
 		"Ducal Family" = GLOB.noble_positions,
 		"Courtiers" = GLOB.courtier_positions,
 		"Retinue" = GLOB.retinue_positions,
@@ -1582,6 +1581,10 @@ GLOBAL_LIST_INIT(duplicate_forbidden_vars,list(
 		"Inquisition" = GLOB.inquisition_positions,
 		"Wanderer" = GLOB.wanderer_positions,
 	)
+
+/proc/get_sorted_actors_list()
+	var/list/sorted_ckey_to_actor_data = list()
+	var/list/categories = get_actor_categories()
 
 	for(var/category in categories)
 		for(var/role in categories[category])
