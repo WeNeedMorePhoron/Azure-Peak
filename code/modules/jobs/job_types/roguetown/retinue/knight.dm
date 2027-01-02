@@ -467,8 +467,7 @@
 		STATKEY_CON = 1,
 		STATKEY_WIL = 3,
 		STATKEY_SPD = 2,
-		STATKEY_PER = 1,
-		STATKEY_LCK = 1
+		STATKEY_PER = 2,
 	)
 	subclass_skills = list(
 		/datum/skill/combat/swords = SKILL_LEVEL_EXPERT, //Swords and knives class.
