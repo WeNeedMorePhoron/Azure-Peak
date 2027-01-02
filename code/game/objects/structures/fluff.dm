@@ -1029,6 +1029,8 @@
 
 /obj/structure/fluff/alch/trans/ui_act(action, params)
 	. = ..()
+	if(.)
+		return
 	switch(action)
 		if("setcatalyst")
 			selected_catalyst = params["catalyst"]

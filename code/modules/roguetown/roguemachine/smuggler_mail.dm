@@ -54,6 +54,8 @@
 	if(isobserver(usr))
 		return TRUE
 	if(action == "send_tube")
+		if(!ui || ui.status != UI_INTERACTIVE)
+			return TRUE
 		var/mob/user = usr
 		var/content = params["content"]
 		if(length(content) > 2000)

@@ -9,6 +9,7 @@
 	max_integrity = 0
 	anchored = TRUE
 	layer = BELOW_OBJ_LAYER
+	interaction_flags_atom = INTERACT_ATOM_ATTACK_HAND
 	pixel_y = -30
 	pixel_x = -27
 
@@ -135,7 +136,7 @@
 
 /obj/structure/roguemachine/mossmother/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(. || ui.status != UI_INTERACTIVE)
+	if(.)
 		return
 	var/mob/living/user = ui.user
 	if(!istype(user) || !user.canUseTopic(src, BE_CLOSE))

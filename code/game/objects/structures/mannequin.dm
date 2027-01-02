@@ -45,6 +45,7 @@
 	anchored = FALSE
 	gender = MALE
 	max_integrity = 50
+	interaction_flags_atom = INTERACT_ATOM_ATTACK_HAND
 	//If the mannequin can have its items changed. Useful for purely decorative displays.
 	var/unchangeable = FALSE
 	//If the mannequin has fallen onto the floor
@@ -160,7 +161,7 @@
 
 /obj/structure/mannequin/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(. || ui.status != UI_INTERACTIVE)
+	if(.)
 		return
 	var/mob/living/carbon/user = ui.user
 	switch(action)
