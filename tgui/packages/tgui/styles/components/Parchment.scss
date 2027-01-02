@@ -225,21 +225,22 @@
     flex: 0 0 180px;
     flex-direction: column;
     min-height: 0;
+    overflow-y: auto;
+
+    > * {
+      flex-shrink: 0;
+    }
   }
 
   &__Figure {
-    flex: 0 1000 170px;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+    flex: none;
     margin-top: auto;
-    container-type: size;
+    padding-top: 14px;
     pointer-events: none;
 
     &::before {
       content: '';
-      flex: none;
+      display: block;
       height: 130px;
       background: var(--p-loose-ink, var(--p-figure));
       -webkit-mask: var(--figure) center bottom / contain no-repeat;
@@ -253,8 +254,6 @@
 
     &--griffin {
       --figure: url('~tgui/assets/parchment/art_griffin.png');
-      flex: 0 1 330px;
-      margin-top: 90px;
     }
 
     &--phoenix {
@@ -373,16 +372,10 @@
       --figure: url('~tgui/assets/parchment/art_hare_joust.png');
     }
 
-    &--foot {
-      flex: 1 1 0;
-      margin-top: auto;
-      max-height: 230px;
-      padding-top: 14px;
-    }
-
     &--side {
       height: 110px;
       margin: 0;
+      padding: 0;
 
       &::before {
         height: 100%;
@@ -429,13 +422,8 @@
   }
 }
 
-@container (max-height: 129.9px) {
-  .Parchment__Figure:not(.Parchment__Figure--side)::before {
-    display: none;
-  }
-}
-
-.drawings-off .Parchment__Figure::before {
+.drawings-off .Parchment__Figure--side::before,
+.drawings-off .Parchment__Figure:not(.Parchment__Figure--side) {
   display: none;
 }
 

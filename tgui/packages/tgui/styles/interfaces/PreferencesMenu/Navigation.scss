@@ -30,8 +30,8 @@ $pages: (
 
     &::after {
       content: '';
-      flex: 0 1 150px;
-      min-height: 0;
+      flex: none;
+      height: 130px;
       margin: auto 0 4px;
       background: var(--p-figure);
       -webkit-mask: var(--p-marginalia) center bottom / contain no-repeat;
@@ -41,7 +41,7 @@ $pages: (
     }
 
     .drawings-off &::after {
-      visibility: hidden;
+      display: none;
     }
 
     &__Plate {

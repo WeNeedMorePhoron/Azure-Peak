@@ -273,7 +273,7 @@ export const Scrapper = () => {
               </div>
             )}
           </div>
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--carpenter" />
+          <div className="Parchment__Figure Parchment__Figure--carpenter" />
         </ParchmentPage>
       </Window.Content>
     </Window>

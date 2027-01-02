@@ -183,10 +183,7 @@ export const Catalyzation = () => {
                     );
                   })}
                 </div>
-                <div
-                  className="Parchment__Figure Parchment__Figure--druggist"
-                  style={{ flex: '1 1 0', marginTop: '12px' }}
-                />
+                <div className="Parchment__Figure Parchment__Figure--druggist" />
               </div>
             </div>
           </div>

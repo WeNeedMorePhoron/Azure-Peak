@@ -93,7 +93,7 @@ export const BardSongbook = () => {
             slots={song_slots_remaining}
             kind="song"
           />
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--hare-tabor" />
+          <div className="Parchment__Figure Parchment__Figure--hare-tabor" />
         </div>
       </Window.Content>
     </Window>

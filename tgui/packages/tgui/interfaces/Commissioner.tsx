@@ -116,7 +116,7 @@ export const Commissioner = () => {
             <ConfigPanel data={data} act={act} />
           )}
           {activeTab !== 'browse' && (
-            <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--tailor" />
+            <div className="Parchment__Figure Parchment__Figure--tailor" />
           )}
         </ParchmentPage>
       </Window.Content>

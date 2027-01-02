@@ -163,7 +163,7 @@ export const ChurchAltar = () => {
             ))}
           {tab === 'vicar' && <VicarTab />}
           {tab === 'history' && <MeritTab />}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--phoenix" />
+          <div className="Parchment__Figure Parchment__Figure--phoenix" />
         </ParchmentPage>
       </Window.Content>
     </Window>

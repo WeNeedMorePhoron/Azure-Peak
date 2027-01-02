@@ -94,7 +94,7 @@ export const DayDetail = (props: DayDetailProps) => {
             ))
           )}
         </div>
-        <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--ploughmen" />
+        <div className="Parchment__Figure Parchment__Figure--ploughmen" />
       </div>
     </div>
   );

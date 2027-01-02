@@ -76,7 +76,7 @@ export const Goldface = () => {
             {mammonBar}
             <VendingPanel data={data} act={act} />
             <div
-              className={`Parchment__Figure Parchment__Figure--foot Parchment__Figure--${
+              className={`Parchment__Figure Parchment__Figure--${
                 isPublic ? 'sea-monster' : 'kraken'
               }`}
             />
@@ -191,7 +191,7 @@ export const Goldface = () => {
             <LedgerTab harbor={data.harbor} />
           )}
           <div
-            className={`Parchment__Figure Parchment__Figure--foot Parchment__Figure--${
+            className={`Parchment__Figure Parchment__Figure--${
               activeTab === 'harbor' || activeTab === 'cultural'
                 ? 'ship'
                 : 'kraken'

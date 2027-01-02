@@ -112,7 +112,7 @@ export const Zadcage = () => {
           <SummonPanel />
           {data.stored_payload.length > 0 && <StoredPanel />}
           {!!data.occupied && <OccupancyPanel />}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--cockatrice" />
+          <div className="Parchment__Figure Parchment__Figure--cockatrice" />
         </ParchmentPage>
       </Window.Content>
     </Window>

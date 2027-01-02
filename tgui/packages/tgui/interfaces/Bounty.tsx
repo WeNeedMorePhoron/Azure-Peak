@@ -298,7 +298,7 @@ export const Bounty = () => {
               )}
             </div>
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--hare-hunter" />
+          <div className="Parchment__Figure Parchment__Figure--hare-hunter" />
         </ParchmentPage>
       </Window.Content>
     </Window>

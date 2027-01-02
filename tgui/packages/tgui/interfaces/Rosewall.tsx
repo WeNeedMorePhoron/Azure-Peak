@@ -230,7 +230,7 @@ export const Rosewall = () => {
               </div>
             )}
           </div>
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--unicorn" />
+          <div className="Parchment__Figure Parchment__Figure--unicorn" />
         </ParchmentPage>
       </Window.Content>
     </Window>

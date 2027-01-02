@@ -105,7 +105,7 @@ export const MeisterPanel = () => {
           {tab === 'mercenary' && !!data.merc && (
             <MercenaryTab data={data} act={act} />
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--dragons" />
+          <div className="Parchment__Figure Parchment__Figure--dragons" />
         </ParchmentPage>
       </Window.Content>
     </Window>

@@ -22,7 +22,7 @@ export const StewardLedger = () => {
             </span>
           </StewardHeader>
           <LedgerView data={data} />
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--mint" />
+          <div className="Parchment__Figure Parchment__Figure--mint" />
         </ParchmentPage>
       </Window.Content>
     </Window>

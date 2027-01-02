@@ -601,7 +601,7 @@ export const ClassPreview = () => {
               </div>
             </div>
             {!showNav && (
-              <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--archer" />
+              <div className="Parchment__Figure Parchment__Figure--archer" />
             )}
           </div>
         </div>

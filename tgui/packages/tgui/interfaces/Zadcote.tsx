@@ -793,7 +793,7 @@ export const Zadcote = () => {
             </div>
           )}
           {tab === 'log' && <MailLog entries={data.mail_log} />}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--cockatrice" />
+          <div className="Parchment__Figure Parchment__Figure--cockatrice" />
         </ParchmentPage>
       </Window.Content>
     </Window>

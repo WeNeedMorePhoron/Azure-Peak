@@ -74,7 +74,7 @@ export const DispatchesView = (props: { data: Data }) => {
             <div style={{ padding: '6px 12px', color: INK_SOFT }}>None.</div>
           )}
         </div>
-        <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--dragons" />
+        <div className="Parchment__Figure Parchment__Figure--dragons" />
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

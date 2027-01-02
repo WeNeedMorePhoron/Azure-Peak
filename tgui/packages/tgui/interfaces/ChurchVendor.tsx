@@ -182,7 +182,7 @@ export const ChurchVendor = () => {
               )}
             </>
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--phoenix" />
+          <div className="Parchment__Figure Parchment__Figure--phoenix" />
         </ParchmentPage>
       </Window.Content>
     </Window>

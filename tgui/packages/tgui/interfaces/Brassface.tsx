@@ -111,7 +111,7 @@ const LockedView = (props: { motto: string; canRead: boolean }) => (
     >
       It is locked.
     </div>
-    <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--octopus" />
+    <div className="Parchment__Figure Parchment__Figure--octopus" />
   </ParchmentPage>
 );
 
@@ -263,7 +263,7 @@ export const Brassface = () => {
           {tab === 'hoard' && canAccessSecrets && (
             <HoardTab entries={data.hoard_log} canRead={canRead} />
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--octopus" />
+          <div className="Parchment__Figure Parchment__Figure--octopus" />
         </ParchmentPage>
       </Window.Content>
     </Window>

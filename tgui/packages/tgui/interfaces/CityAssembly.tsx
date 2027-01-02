@@ -334,7 +334,7 @@ export const CityAssembly = () => {
             )
           </button>
           {historyOpen && <HistoryBlock history={data.history} />}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--seal" />
+          <div className="Parchment__Figure Parchment__Figure--seal" />
         </ParchmentPage>
       </Window.Content>
     </Window>

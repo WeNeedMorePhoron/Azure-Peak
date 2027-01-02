@@ -1074,7 +1074,7 @@ const SidePanel = (props: { myTurn: boolean; openPicker: () => void }) => {
                 No moves yet.
               </div>
               <div
-                className={`Parchment__Figure Parchment__Figure--foot Parchment__Figure--${
+                className={`Parchment__Figure Parchment__Figure--${
                   data.mode === 'nards' ? 'dice-maker' : 'hare-joust'
                 }`}
               />

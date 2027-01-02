@@ -70,7 +70,7 @@ export const Peddler = () => {
               />
             </div>
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--rider" />
+          <div className="Parchment__Figure Parchment__Figure--rider" />
         </ParchmentPage>
       </Window.Content>
     </Window>

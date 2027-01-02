@@ -878,7 +878,7 @@ export const BillOfFare = () => {
               <ReaderView />
             </div>
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--ale-drawer" />
+          <div className="Parchment__Figure Parchment__Figure--ale-drawer" />
         </ParchmentPage>
       </Window.Content>
     </Window>

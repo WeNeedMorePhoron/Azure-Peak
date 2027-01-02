@@ -63,7 +63,7 @@ export const StewardTreasury = () => {
           {tab === 'accounts' && <AccountsView data={data} />}
           {tab === 'payroll' && <PayrollView data={data} />}
           {tab === 'debts' && <DebtsView data={data} />}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--mint" />
+          <div className="Parchment__Figure Parchment__Figure--mint" />
         </ParchmentPage>
       </Window.Content>
     </Window>

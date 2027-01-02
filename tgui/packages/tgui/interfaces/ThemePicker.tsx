@@ -192,7 +192,6 @@ export const ThemePicker = () => {
               style={
                 {
                   '--figure': 'var(--p-marginalia)',
-                  flex: '0 1 230px',
                 } as CSSProperties
               }
             />

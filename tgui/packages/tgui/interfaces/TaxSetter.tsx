@@ -302,7 +302,7 @@ export const TaxSetter = (props: any, context: any) => {
               </div>
             )}
           </div>
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--dragons" />
+          <div className="Parchment__Figure Parchment__Figure--dragons" />
         </ParchmentPage>
       </Window.Content>
     </Window>

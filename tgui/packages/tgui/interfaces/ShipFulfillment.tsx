@@ -441,7 +441,7 @@ export const ShipFulfillment = () => {
             ))
           )}
           {!!can_manage && <Underledger />}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--ship" />
+          <div className="Parchment__Figure Parchment__Figure--ship" />
         </ParchmentPage>
       </Window.Content>
     </Window>

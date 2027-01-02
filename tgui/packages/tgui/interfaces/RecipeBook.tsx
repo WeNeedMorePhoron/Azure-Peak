@@ -177,7 +177,7 @@ const LibraryPage = () => {
       <hr style={{ ...rulerStyle, width: '100%' }} />
       <LibraryShelf title="Guides" books={guides} />
       <LibraryShelf title="Crafting Recipes" books={recipes} />
-      <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--fox" />
+      <div className="Parchment__Figure Parchment__Figure--fox" />
     </div>
   );
 };

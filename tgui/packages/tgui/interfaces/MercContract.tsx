@@ -183,7 +183,7 @@ export const MercContract = () => {
               </div>
             </>
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--spearman" />
+          <div className="Parchment__Figure Parchment__Figure--spearman" />
         </ParchmentPage>
       </Window.Content>
     </Window>

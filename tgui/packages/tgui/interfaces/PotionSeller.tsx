@@ -131,7 +131,7 @@ export const PotionSeller = () => {
               )}
             </div>
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--druggist" />
+          <div className="Parchment__Figure Parchment__Figure--druggist" />
         </ParchmentPage>
       </Window.Content>
     </Window>

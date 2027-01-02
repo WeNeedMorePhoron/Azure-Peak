@@ -48,7 +48,7 @@ export const ItemPreview = () => {
               Nothing to show.
             </div>
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--archer" />
+          <div className="Parchment__Figure Parchment__Figure--archer" />
         </ParchmentPage>
       </Window.Content>
     </Window>

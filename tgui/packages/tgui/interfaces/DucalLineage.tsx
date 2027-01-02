@@ -159,7 +159,7 @@ export const DucalLineage = () => {
               Confirm
             </button>
           </div>
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--griffin" />
+          <div className="Parchment__Figure Parchment__Figure--griffin" />
         </ParchmentPage>
       </Window.Content>
     </Window>

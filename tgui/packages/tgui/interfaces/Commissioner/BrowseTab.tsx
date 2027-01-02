@@ -192,10 +192,7 @@ export const BrowseTab = (props: {
             ))}
           </div>
         )}
-        <div
-          className="Parchment__Figure Parchment__Figure--tailor"
-          style={{ flex: '0 0 230px', margin: '14px 0 0' }}
-        />
+        <div className="Parchment__Figure Parchment__Figure--tailor" />
       </div>
 
       <div

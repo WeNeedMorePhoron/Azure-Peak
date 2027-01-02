@@ -403,7 +403,7 @@ export const QuestScroll = () => {
             >
               This scroll bears no active contract.
             </div>
-            <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--tigre" />
+            <div className="Parchment__Figure Parchment__Figure--tigre" />
           </div>
         </Window.Content>
       </Window>
@@ -582,7 +582,7 @@ export const QuestScroll = () => {
               </div>
             )}
           </div>
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--tigre" />
+          <div className="Parchment__Figure Parchment__Figure--tigre" />
         </div>
       </Window.Content>
     </Window>

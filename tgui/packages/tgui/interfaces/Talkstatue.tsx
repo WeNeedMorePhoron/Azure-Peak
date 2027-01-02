@@ -473,7 +473,7 @@ export const Talkstatue = () => {
           {activeTab === 'wretches' && wretchVisible && (
             <WretchTab data={data} act={act} />
           )}
-          <div className="Parchment__Figure Parchment__Figure--foot Parchment__Figure--archer" />
+          <div className="Parchment__Figure Parchment__Figure--archer" />
         </ParchmentPage>
       </Window.Content>
     </Window>
