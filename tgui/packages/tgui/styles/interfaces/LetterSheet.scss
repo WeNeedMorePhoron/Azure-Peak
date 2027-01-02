@@ -1,0 +1,42 @@
+.LetterSheet__Letter + .LetterSheet__Letter {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--p-edge);
+}
+
+.LetterSheet__Heading {
+  margin-bottom: 10px;
+  color: var(--p-title);
+}
+
+.LetterSheet__Title {
+  flex: 1;
+  padding-left: 34px;
+  color: var(--p-ink-soft);
+  line-height: 32px;
+  text-align: center;
+}
+
+.LetterSheet__Entry {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1.5fr) minmax(0, 1fr) 70px;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--p-sheet-stripe);
+  background: transparent;
+  color: var(--p-ink);
+  cursor: var(--cursor-pointer);
+  font: inherit;
+  text-align: left;
+
+  > :first-child,
+  > :last-child {
+    color: var(--p-ink-soft);
+  }
+
+  &:hover {
+    background: var(--p-sheet-stripe);
+  }
+}

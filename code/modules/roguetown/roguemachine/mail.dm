@@ -276,17 +276,20 @@
 		return null
 	return mail_signature(user, choices[picked])
 
-/proc/show_parchment(mob/user, body, window = "parchment")
-	if(!user?.client)
-		return FALSE
-	user << browse_rsc('html/book.png')
-	var/dat = {"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
-		<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"><style type=\"text/css\">
-		body { background-image:url('book.png');background-repeat: repeat; }</style></head><body scroll=yes>"}
-	dat += body
-	dat += "</body></html>"
-	user << browse(dat, "window=[window];size=500x400;can_close=1;can_minimize=0;can_maximize=0;can_resize=1;titlebar=1;border=0")
-	return TRUE
+/datum/reference_window/letters
+	interface = "LetterSheet"
+	title = "Letters"
+	var/list/letters
+
+/datum/reference_window/letters/New(list/letters)
+	. = ..()
+	src.letters = letters
+
+/datum/reference_window/letters/ui_static_data(mob/user)
+	return list("letters" = letters)
+
+/datum/reference_window/letters/archived
+	title = "Archived Letter"
 
 /datum/letter_record
 	var/recipient
@@ -302,8 +305,11 @@
 	sender_key = posted_by
 
 /datum/letter_record/proc/show_letter(mob/user)
-	var/header = "[is_package ? "<b>PACKAGE</b> to " : "Letter to "]<b>[html_encode(recipient)]</b><br>From [html_encode(sender_key)]"
-	return show_parchment(user, "<div style='font-style:normal;font-family:Verdana,Arial,sans-serif;font-size:13px;color:#1a1208'>[header]<hr>[content]</div>", "letterlog")
+	var/list/letter = list(
+		"heading" = "[is_package ? "Package" : "Letter"] to [recipient], from [sender_key]",
+		"html" = content,
+	)
+	user.replace_reference_window(new /datum/reference_window/letters/archived(list(letter)))
 
 /proc/archive_letter(recipient, content, sender_key, package = FALSE)
 	if(!content)

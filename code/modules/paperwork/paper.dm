@@ -147,7 +147,7 @@
 /obj/item/paper/examine(mob/user)
 	. = ..()
 	if(!mailer)
-		. += "<a href='?src=[REF(src)];read=1'>Read</a> (<a href='?src=[REF(src)];Help=1'>Help</a>)"
+		. += "<a href='?src=[REF(src)];read=1'>Read</a>"
 	else if(mailer == MAILER_ANONYMOUS)
 		. += span_small("It's a sealed letter, addressed to [html_encode(mailedto)].")
 	else
@@ -320,27 +320,6 @@
 
 	return t
 
-/obj/item/paper/proc/openhelp(mob/user)
-	user << browse({"<HTML><HEAD><TITLE>Paper Help</TITLE><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"></HEAD>
-	<BODY>
-		You can use backslash (\\) to escape special characters.<br>
-		<br>
-		# text : Defines a header.<br>
-		|text| : Centers the text.<br>
-		**text** : Makes the text <b>bold</b>.<br>
-		*text* : Makes the text <i>italic</i>.<br>
-		^text^ : Increases the <font size = \"4\">size</font> of the text.<br>
-		%s : Inserts a signature of your name in a foolproof way.<br>
-		%f : Inserts an invisible field which lets you start typing from there. Useful for forms.<br>
-		((text)) : Decreases the <font size = \"1\">size</font> of the text.<br>
-		* item : An unordered list item.<br>
-		&nbsp;&nbsp;* item: An unordered list child item.<br>
-		--- : Adds a horizontal rule.<br>
-		-=FFFFFFtext=- : Adds a specific <font color = '#FFFFFF'>colour</font> to text.<br>
-		,k(text) : Writes the text in the language whose key is k, as in speech.<br>
-	</BODY></HTML>"}, "window=paper_help")
-
-
 /obj/item/paper/Topic(href, href_list)
 	..()
 
@@ -362,10 +341,6 @@
 			victim.ignite_mob()
 			victim.visible_message(span_danger("[usr] bursts into flames upon reading [src]!"))
 		read(usr)
-
-	if(href_list["help"])
-		openhelp(usr)
-		return
 
 /obj/item/paper/attackby(obj/item/P, mob/living/carbon/human/user, params)
 	if(resistance_flags & ON_FIRE)

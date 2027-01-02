@@ -104,15 +104,16 @@ GLOBAL_DATUM_INIT(ghost_hermes, /datum/ghost_hermes, new)
 	var/list/box = mailbox(user)
 	if(!length(box))
 		return FALSE
-	var/body = ""
+	var/list/letters = list()
 	for(var/i = length(box), i >= 1, i--)
 		var/datum/ghost_letter/GL = box[i]
-		body += "<b>[GL.sender == MAILER_ANONYMOUS ? "To" : "From [GL.sender], to"] [GL.recipient]</b><br>"
-		body += GL.content
+		letters += list(list(
+			"heading" = "[GL.sender == MAILER_ANONYMOUS ? "To" : "From [GL.sender], to"] [GL.recipient]",
+			"html" = user.read_langs(GL.content),
+		))
 		GL.unread = FALSE
-		if(i > 1)
-			body += "<hr>"
-	return show_parchment(user, user.read_langs(body), "ghostmail")
+	user.replace_reference_window(new /datum/reference_window/letters(letters))
+	return TRUE
 
 /datum/ghost_hermes/proc/can_post(mob/dead/observer/user, feedback = FALSE)
 	if(!isobserver(user) || !user.ckey)

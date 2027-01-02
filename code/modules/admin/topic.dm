@@ -23,11 +23,7 @@
 		return
 
 	if(href_list["read_letter"])
-		var/index = text2num(href_list["read_letter"])
-		if(index >= 1 && index <= length(SSroguemachine.letter_archive))
-			var/datum/letter_record/R = SSroguemachine.letter_archive[index]
-			log_admin("[key_name(usr)] read letter #[index] from [R.sender_key] to [R.recipient].")
-			R.show_letter(usr)
+		read_archived_letter(usr, text2num(href_list["read_letter"]))
 		return
 
 	if(href_list["letter_log"])
@@ -1644,26 +1640,39 @@
 	usr << browse(dat, "window=f_secret")
 
 /datum/admins/proc/show_letter_log()
-	var/list/archive = SSroguemachine.letter_archive
-	var/total = length(archive)
-	if(!total)
+	if(!length(SSroguemachine.letter_archive))
 		to_chat(usr, span_notice("No letters or packages have been archived this round."))
 		return
-	var/body = "<b style='font-size:15px'>HERMES Archive &mdash; [total] total</b><hr>"
-	var/show_from = max(1, total - 99)
-	for(var/i = total, i >= show_from, i--)
-		var/datum/letter_record/R = archive[i]
-		var/kind = R.is_package ? "<b>PACKAGE</b> " : ""
-		var/recipient_label = "<b>[R.recipient]</b>"
-		var/link = " <a href='?_src_=holder;[HrefToken()];read_letter=[i]'>\[[R.is_package ? "View Contents" : "Read"]\]</a>"
-		body += "<div>#[i] &mdash; [kind][R.sender_key] &rarr; [recipient_label][link]</div>"
-	usr << browse_rsc('html/book.png')
-	var/page = {"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
-<html><head><style type=\"text/css\">
-body { background-image:url('book.png'); background-repeat: repeat; font-family: Verdana, Arial, sans-serif; font-size: 13px; font-style: normal; color: #1a1208; }
-div { margin: 4px 0; padding: 6px 4px; border-bottom: 1px solid #8a7a5a; }
-a { color: #0b2a6b; font-weight: bold; }
-</style></head><body>"}
-	page += body
-	page += "</body></html>"
-	usr << browse(page, "window=letter_log;size=650x480;can_close=1;can_resize=1;titlebar=1")
+	usr.replace_reference_window(new /datum/reference_window/letter_log)
+
+/datum/admins/proc/read_archived_letter(mob/user, index)
+	if(!isnum(index) || index < 1 || index > length(SSroguemachine.letter_archive))
+		return
+	var/datum/letter_record/record = SSroguemachine.letter_archive[index]
+	log_admin("[key_name(user)] read letter #[index] from [record.sender_key] to [record.recipient].")
+	record.show_letter(user)
+
+/datum/reference_window/letter_log
+	interface = "LetterSheet"
+	title = "HERMES Letter Log"
+
+/datum/reference_window/letter_log/ui_static_data(mob/user)
+	var/list/archive = SSroguemachine.letter_archive
+	var/total = length(archive)
+	var/list/entries = list()
+	for(var/i = total, i >= max(1, total - 99), i--)
+		var/datum/letter_record/record = archive[i]
+		entries += list(list(
+			"index" = i,
+			"sender" = record.sender_key,
+			"recipient" = record.recipient,
+			"is_package" = record.is_package,
+		))
+	return list("log" = entries, "total" = total)
+
+/datum/reference_window/letter_log/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(action == "read")
+		ui.user.client?.holder?.read_archived_letter(ui.user, text2num(params["index"]))
