@@ -183,4 +183,8 @@
   &--explicit {
     color: var(--color-vice);
   }
+
+  &:not(.PreferencesMenu__Kind--explicit) .Icon {
+    color: var(--p-ink);
+  }
 }
