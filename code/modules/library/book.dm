@@ -24,7 +24,6 @@
 
 	var/list/pages = list()
 	var/bookfile
-	var/curpage = 1
 	var/textper = 100
 	var/our_font = "Rosemary Roman"
 	var/override_find_book = FALSE
@@ -57,13 +56,6 @@
 	if(!usr)
 		return
 
-	if(href_list["close"])
-		var/mob/user = usr
-		if(user?.client && user.hud_used)
-			if(user.hud_used.reads)
-				user.hud_used.reads.destroy_read()
-			user << browse(null, "window=reading")
-
 	var/literate = usr.is_literate()
 	if(!usr.canUseTopic(src, BE_CLOSE, literate))
 		return
@@ -71,16 +63,7 @@
 	if(href_list["read"])
 		read(usr)
 
-	if(href_list["turnpage"])
-		if(pages.len >= curpage+2)
-			curpage += 2
-		else
-			curpage = 1
-		playsound(loc, 'sound/items/book_page.ogg', 100, TRUE, -1)
-		read(usr)
-
 /obj/item/book/proc/read(mob/user)
-	user << browse_rsc('html/book.png')
 	if(!user.client || !user.hud_used)
 		return
 	if(!user.hud_used.reads)
@@ -88,24 +71,38 @@
 	if(!user.can_read(src))
 		add_sleep_experience(user, /datum/skill/misc/reading, 4)
 		return
-	if(in_range(user, src) || isobserver(user))
-		if(!pages.len)
-			if(!override_find_book)
-				pages = SSlibrarian.get_book(bookfile)
-		if(!pages.len)
-			to_chat(user, span_warning("This book is completely blank."))
-		if(curpage > pages.len)
-			curpage = 1
-//		var/curdat = pages[curpage]
-		var/dat = {"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
-					<html><head><style type=\"text/css\">
-					body { background-image:url('book.png');background-repeat: repeat; }</style></head><body scroll=yes>"}
-		for(var/A in pages)
-			dat += user.read_langs(A)
-			dat += "<br>"
-		dat += "<a href='?src=[REF(src)];close=1' style='position:absolute;right:50px'>Close</a>"
-		dat += "</body></html>"
-		user << browse(dat, "window=reading;size=1000x700;can_close=1;can_minimize=0;can_maximize=0;can_resize=1;titlebar=0;border=0")
-		onclose(user, "reading", src)
-	else
-		return span_warning("You're too far away to read it.")
+	if(!in_range(user, src))
+		return
+	if(!length(pages) && !override_find_book)
+		pages = SSlibrarian.get_book(bookfile)
+	if(!length(pages))
+		to_chat(user, span_warning("This book is completely blank."))
+		return
+	ui_interact(user)
+
+/obj/item/book/ui_status(mob/user, datum/ui_state/state)
+	if(!in_range(src, user))
+		return UI_CLOSE
+	return user.shared_ui_interaction(src)
+
+/obj/item/book/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "BookSheet", name)
+		ui.open()
+
+/obj/item/book/ui_static_data(mob/user)
+	var/list/read_pages = list()
+	for(var/page in pages)
+		read_pages += user.read_langs(page)
+	return list(
+		"title" = name,
+		"pages" = read_pages,
+	)
+
+/obj/item/book/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(action == "turn")
+		playsound(src, 'sound/items/book_page.ogg', 100, TRUE, -1)

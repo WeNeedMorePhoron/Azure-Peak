@@ -1,0 +1,122 @@
+.BookSheet {
+  position: relative;
+}
+
+.BookSheet::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0 calc(50% - 34px);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(70, 40, 10, 0.2) 48%,
+    rgba(70, 40, 10, 0.38) 50%,
+    rgba(70, 40, 10, 0.2) 52%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.BookSheet__Top {
+  position: relative;
+}
+
+.BookSheet__Title {
+  position: absolute;
+  inset: 0 calc(50% + 36px) 0 40px;
+  overflow: hidden;
+  color: var(--p-ink-soft);
+  line-height: 32px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.BookSheet__Spread {
+  flex: 1;
+  min-height: 0;
+  margin: 14px 36px 0;
+  overflow: clip;
+}
+
+.BookSheet__Leaves {
+  height: 100%;
+  column-count: 2;
+  column-fill: auto;
+  column-gap: 72px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.BookSheet__Text {
+  margin-bottom: 1em;
+
+  h3 {
+    margin: 0 0 0.6em;
+    color: var(--p-title);
+    font-weight: normal;
+    text-align: center;
+    break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 0.7em;
+  }
+
+  em,
+  strong {
+    color: inherit !important;
+  }
+
+  small {
+    color: var(--p-ink-soft);
+  }
+}
+
+.BookSheet__Text--plain {
+  white-space: pre-line;
+}
+
+.BookSheet__Foot {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  height: 40px;
+  padding: 0 36px;
+  align-items: center;
+  color: var(--p-ink-soft);
+
+  > :first-child {
+    justify-self: start;
+  }
+
+  > :last-child {
+    justify-self: end;
+  }
+
+  > :nth-child(2) {
+    justify-self: end;
+    margin-right: 36px;
+  }
+
+  > :nth-child(3) {
+    justify-self: start;
+    margin-left: 36px;
+  }
+}
+
+.BookSheet__Turn {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--p-link);
+  cursor: var(--cursor-pointer);
+  font: inherit;
+
+  &:disabled {
+    color: var(--p-ink-faint);
+    cursor: default;
+    opacity: 0.5;
+  }
+}

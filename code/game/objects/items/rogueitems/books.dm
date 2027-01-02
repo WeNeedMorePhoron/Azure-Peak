@@ -99,7 +99,7 @@
 		slot_flags |= ITEM_SLOT_HIP
 		open = FALSE
 		playsound(loc, 'sound/items/book_close.ogg', 100, FALSE, -1)
-	curpage = 1
+		SStgui.close_uis(src)
 	update_icon()
 	user.update_inv_hands()
 
@@ -629,7 +629,7 @@
 	desc = "By [player_book_author]"
 	icon_state = "[player_book_icon]_0"
 	base_icon_state = "[player_book_icon]"
-	pages = list("<b3><h3>Title: [player_book_title]<br>Author: [player_book_author]</b><h3>[player_book_text]")
+	pages = list("<h3>Title: [player_book_title]<br>Author: [player_book_author]</h3>[player_book_text]")
 
 /obj/item/book/rogue/playerbook/proc/pick_random_book()
 	var/list/player_book_titles = SSlibrarian.pull_player_book_titles()
@@ -645,7 +645,7 @@
 	desc = "By [player_book_author]"
 	icon_state = "[player_book_icon]_0"
 	base_icon_state = "[player_book_icon]"
-	pages = list("<b3><h3>Title: [player_book_title]<br>Author: [player_book_author]</b><h3>[player_book_text]")
+	pages = list("<h3>Title: [player_book_title]<br>Author: [player_book_author]</h3>[player_book_text]")
 
 
 /obj/item/book/rogue/loadoutbook
@@ -743,6 +743,7 @@
 	qdel(P)
 
 	update_icon()
+	update_static_data_for_all_viewers()
 	return ..()
 
 /obj/item/manuscript/examine(mob/user)
@@ -755,13 +756,6 @@
 	if(!usr)
 		return
 
-	if(href_list["close"])
-		var/mob/user = usr
-		if(user?.client && user.hud_used)
-			if(user.hud_used.reads)
-				user.hud_used.reads.destroy_read()
-			user << browse(null, "window=reading")
-
 	var/literate = usr.is_literate()
 	if(!usr.canUseTopic(src, BE_CLOSE, literate))
 		return
@@ -773,26 +767,42 @@
 	read(user)
 
 /obj/item/manuscript/proc/read(mob/user)
-	user << browse_rsc('html/book.png')
 	if(!user.client || !user.hud_used)
 		return
 	if(!user.hud_used.reads)
 		return
 	if(!user.can_read(src))
 		return
-	if(in_range(user, src) || isobserver(user))
-		var/dat = {"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
-			<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><style type=\"text/css\">
-					body { background-image:url('book.png');background-repeat: repeat; }</style></head><body scroll=yes>"}
-		for(var/I in page_texts)
-			dat += "<p>[user.read_langs(I)]</p>"
-		dat += "<br>"
-		dat += "<a href='?src=[REF(src)];close=1' style='position:absolute;right:50px'>Close</a>"
-		dat += "</body></html>"
-		user << browse(dat, "window=reading;size=1000x700;can_close=1;can_minimize=0;can_maximize=0;can_resize=0;titlebar=0")
-		onclose(user, "reading", src)
-	else
-		return span_warning("I'm too far away to read it.")
+	if(!in_range(user, src))
+		return
+	ui_interact(user)
+
+/obj/item/manuscript/ui_status(mob/user, datum/ui_state/state)
+	if(!in_range(src, user))
+		return UI_CLOSE
+	return user.shared_ui_interaction(src)
+
+/obj/item/manuscript/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "BookSheet", name)
+		ui.open()
+
+/obj/item/manuscript/ui_static_data(mob/user)
+	var/list/read_pages = list()
+	for(var/page in page_texts)
+		read_pages += "<p>[user.read_langs(page)]</p>"
+	return list(
+		"title" = name,
+		"pages" = read_pages,
+	)
+
+/obj/item/manuscript/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+	if(action == "turn")
+		playsound(src, 'sound/items/book_page.ogg', 100, TRUE, -1)
 
 /obj/item/manuscript/update_icon()
 	. = ..()
@@ -841,6 +851,7 @@
 			update_icon()
 			name = "[number_of_pages] page manuscript"
 			desc = "A [number_of_pages] page written piece aspiring to one dae become a book."
+			update_static_data_for_all_viewers()
 			return
 
 	. = ..()
