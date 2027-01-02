@@ -33,10 +33,13 @@ SUBSYSTEM_DEF(lobbymenu)
 	LAZYCLEARLIST(lobby_player_display)
 	for(var/job_name in ready_players_by_job)
 		var/list/job_players = ready_players_by_job[job_name]
+		var/datum/job/job = SSjob.GetJob(job_name)
 		UNTYPED_LIST_ADD(lobby_player_display, list(
 			"name" = "[job_name]",
 			"length" = "[LAZYLEN(job_players)]",
 			"players" = (job_name in count_only_job) ? null : job_players.Join(", "),
+			"department" = job_name == "Wanderer" ? WANDERERS : job?.department_flag,
+			"order" = job?.display_order || 0,
 		))
 
 /// this returns lobby_player_display when the subsystem is running and an empty list all other times

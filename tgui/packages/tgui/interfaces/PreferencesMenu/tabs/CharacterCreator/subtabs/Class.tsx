@@ -174,7 +174,7 @@ const DEPARTMENTS: Record<DepartmentEnum, { name: string; color?: string }> = {
   [DepartmentEnum.NONE]: { name: 'Other' },
 };
 
-const DepartmentTitle = (props: { dept: DepartmentEnum }) => {
+export const DepartmentTitle = (props: { dept: DepartmentEnum }) => {
   const { name, color } = DEPARTMENTS[props.dept];
 
   return (

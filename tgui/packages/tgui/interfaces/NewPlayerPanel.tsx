@@ -16,6 +16,12 @@ import {
   titleStyle,
 } from './common/parchment';
 import { TegakiAnimation } from './common/TegakiAnimation';
+import {
+  DEPARTMENT_FLAG_TO_ENUM,
+  DepartmentEnum,
+  type DepartmentFlag,
+} from './PreferencesMenu/constant_data';
+import { DepartmentTitle } from './PreferencesMenu/tabs/CharacterCreator/subtabs/Class';
 
 type Data = {
   server_name: string;
@@ -39,22 +45,28 @@ enum TickerState {
 
 type Job = {
   name: string;
-  length: number;
+  length: string;
   players: string | null;
+  department: DepartmentFlag | null;
+  order: number;
 };
 
 export const NewPlayerPanel = () => {
   const { data } = useBackend<Data>();
   const { ticker_state } = data;
 
+  const isPreGame = [TickerState.Startup, TickerState.Pregame].includes(
+    ticker_state,
+  );
+
   let calculatedHeight;
   switch (ticker_state) {
     case TickerState.Startup:
     case TickerState.Pregame:
-      calculatedHeight = 660;
+      calculatedHeight = 760;
       break;
     case TickerState.Playing:
-      calculatedHeight = 440;
+      calculatedHeight = 460;
       break;
     case TickerState.SettingUp:
     case TickerState.Finished:
@@ -63,17 +75,32 @@ export const NewPlayerPanel = () => {
   }
 
   return (
-    <Window canClose={false} width={400} height={calculatedHeight}>
+    <Window
+      canClose={false}
+      width={isPreGame ? 1240 : 400}
+      height={calculatedHeight}>
       <Window.Content>
         <ParchmentPage style={{ height: '100%', padding: '8px 14px 12px' }}>
-          <WelcomeAnimation />
-          <NewPlayerButtons />
-          {[TickerState.Startup, TickerState.Pregame].includes(ticker_state) ? (
-            <PreGame />
-          ) : null}
-          {ticker_state === TickerState.SettingUp ? <SettingUpGame /> : null}
-          {ticker_state === TickerState.Playing ? <ActiveGame /> : null}
-          {ticker_state === TickerState.Finished ? <FinishedGame /> : null}
+          <div style={{ display: 'flex', flex: 1, gap: '14px', minHeight: 0 }}>
+            <div
+              style={{
+                display: 'flex',
+                flex: isPreGame ? '0 0 340px' : 1,
+                flexDirection: 'column',
+                minWidth: 0,
+              }}
+            >
+              <WelcomeAnimation />
+              <NewPlayerButtons />
+              {isPreGame ? <PreGame /> : null}
+              {ticker_state === TickerState.SettingUp ? (
+                <SettingUpGame />
+              ) : null}
+              {ticker_state === TickerState.Playing ? <ActiveGame /> : null}
+              {ticker_state === TickerState.Finished ? <FinishedGame /> : null}
+            </div>
+            {isPreGame ? <ReadyRoster /> : null}
+          </div>
         </ParchmentPage>
       </Window.Content>
     </Window>
@@ -156,7 +183,7 @@ const NewPlayerButtons = () => {
 
 const PreGame = () => {
   const { act, data } = useBackend<Data>();
-  const { time_remaining, ready, ready_count, ready_jobs } = data;
+  const { time_remaining, ready, ready_count } = data;
 
   return (
     <>
@@ -208,25 +235,96 @@ const PreGame = () => {
           </Tooltip>
         </div>
       </div>
-      <div
-        className="Parchment__Sheet Parchment__Sheet--list"
-        style={{ flex: 1, minHeight: 0 }}
-      >
-        <div className="Parchment__Header">Classes</div>
-        <div className="Parchment__Scroll">
-          {ready_jobs.map((job, i) => (
-            <div
-              key={job.name}
-              className={classes([i % 2 === 0 && 'Parchment__Row--odd'])}
-              style={{ padding: '4px 12px' }}
-            >
-              <b>{job.name}</b> ({job.length})
-              {job.players ? ` - ${job.players}` : null}
-            </div>
-          ))}
-        </div>
-      </div>
     </>
+  );
+};
+
+const ROSTER_COLUMNS = [
+  [DepartmentEnum.NOBLEMEN, DepartmentEnum.COURTIERS, DepartmentEnum.RETINUE],
+  [
+    DepartmentEnum.GARRISON,
+    DepartmentEnum.CHURCHMEN,
+    DepartmentEnum.INQUISITION,
+  ],
+  [DepartmentEnum.BURGHERS, DepartmentEnum.NONE, DepartmentEnum.PEASANTS],
+  [
+    DepartmentEnum.SIDEFOLK,
+    DepartmentEnum.WANDERERS,
+    DepartmentEnum.ANTAGONIST,
+  ],
+];
+
+const ReadyRoster = () => {
+  const { data } = useBackend<Data>();
+  const { ready_jobs } = data;
+
+  const jobsByDepartment: Partial<Record<DepartmentEnum, Job[]>> = {};
+  for (const job of ready_jobs) {
+    const dept =
+      (job.department && DEPARTMENT_FLAG_TO_ENUM[job.department]) ||
+      DepartmentEnum.NONE;
+    (jobsByDepartment[dept] ??= []).push(job);
+  }
+
+  return (
+    <div
+      className="Parchment__Sheet Parchment__Sheet--list"
+      style={{ flex: 1, minWidth: 0 }}
+    >
+      <div className="Parchment__Header">Classes</div>
+      <div
+        className="Parchment__Scroll"
+        style={{
+          display: 'grid',
+          flex: 1,
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          alignItems: 'start',
+          gap: '0 8px',
+          padding: '8px',
+        }}
+      >
+        {ROSTER_COLUMNS.map((col) => (
+          <div key={col[0]}>
+            {col.map((dept) => (
+              <RosterDepartment
+                key={dept}
+                dept={dept}
+                jobs={jobsByDepartment[dept] ?? []}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const RosterDepartment = (props: { dept: DepartmentEnum; jobs: Job[] }) => {
+  const { dept, jobs } = props;
+
+  if (!jobs.length) {
+    return null;
+  }
+
+  return (
+    <div style={{ marginBottom: '6px' }}>
+      <div className="Parchment__Header" style={{ padding: '2px 8px' }}>
+        <DepartmentTitle dept={dept} />
+      </div>
+      {[...jobs]
+        .sort((a, b) => a.order - b.order)
+        .map((job, i) => (
+          <div
+            key={job.name}
+            className={classes([i % 2 === 0 && 'Parchment__Row--odd'])}
+            style={{ padding: '2px 8px', overflowWrap: 'anywhere' }}
+          >
+            <b>{job.name}</b>
+            {job.length !== '1' || !job.players ? ` (${job.length})` : null}
+            {job.players ? ` - ${job.players}` : null}
+          </div>
+        ))}
+    </div>
   );
 };
 
