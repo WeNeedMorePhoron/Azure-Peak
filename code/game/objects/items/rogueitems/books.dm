@@ -706,7 +706,6 @@
 	grid_width = 32
 	grid_height = 64
 	var/number_of_pages = 2
-	var/compiled_pages = null
 	var/list/page_texts = list()
 	var/qdel_source = FALSE
 	dropshrink = 0.8
@@ -719,7 +718,8 @@
 	// why is a book crafting kit using the craft system, but crafting a book isn't? Well the crafting system for *some reason* is made in such a way as to make reworking it to allow you to put reqs vars in the crafted item near *impossible.*
 	if(istype(I, /obj/item/book_crafting_kit))
 		qdel(I)
-		var/obj/item/book/rogue/playerbook/PB = new /obj/item/book/rogue/playerbook(get_turf(loc), TRUE, user, compiled_pages)
+		var/bound_text = "<p>[page_texts.Join("</p><p>")]</p>"
+		var/obj/item/book/rogue/playerbook/PB = new /obj/item/book/rogue/playerbook(get_turf(loc), TRUE, user, bound_text)
 		if(user.Adjacent(PB))
 			PB.add_fingerprint(user)
 			user.put_in_hands(PB)
@@ -739,7 +739,6 @@
 	name = "[number_of_pages] page manuscript"
 	desc = "A [number_of_pages] page written piece aspiring to one dae become a book."
 	page_texts += P.info
-	compiled_pages += "<p>[P.info]</p>"
 	qdel(P)
 
 	update_icon()
