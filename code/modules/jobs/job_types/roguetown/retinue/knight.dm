@@ -14,7 +14,7 @@
 	whitelist_req = TRUE
 	outfit = /datum/outfit/job/roguetown/knight
 	advclass_cat_rolls = list(CTAG_ROYALGUARD = 20)
-	job_traits = list(TRAIT_NOBLE, TRAIT_STEELHEARTED, TRAIT_GUARDSMAN, TRAIT_EXPERT_HUNTER)
+	job_traits = list(TRAIT_NOBLE, TRAIT_STEELHEARTED, TRAIT_EXPERT_HUNTER)
 	give_bank_account = TRUE
 	noble_rank = NOBLE_RANK_GENTRY
 	min_pq = 8
@@ -181,8 +181,8 @@
 	subclass_stats = list(
 		STATKEY_STR = 3,//Heavy hitters. Less con/end, high strength.
 		STATKEY_INT = 3,
-		STATKEY_CON = 1,
-		STATKEY_WIL = 1
+		STATKEY_CON = 2,
+		STATKEY_WIL = 2
 	)
 	subclass_skills = list(
 		/datum/skill/combat/polearms = SKILL_LEVEL_EXPERT, //Polearms are pretty much explicitly a two-handed weapon, so I gave them a polearm option.
@@ -274,8 +274,8 @@
 	subclass_stats = list(
 		STATKEY_STR = 1,//Tanky, less strength, but high con/end.
 		STATKEY_INT = 1,
-		STATKEY_CON = 4,//If mercenaries can have this...
-		STATKEY_WIL = 3,
+		STATKEY_CON = 5,//If mercenaries can have this...
+		STATKEY_WIL = 4,
 		STATKEY_PER = 1
 	)
 	subclass_skills = list(
@@ -354,8 +354,8 @@
 	subclass_stats = list(
 		STATKEY_STR = 2,
 		STATKEY_INT = 2,
-		STATKEY_CON = 1,
-		STATKEY_WIL = 2,
+		STATKEY_CON = 2,
+		STATKEY_WIL = 3,
 		STATKEY_PER = 2
 	)
 	subclass_skills = list(
@@ -464,7 +464,8 @@
 	subclass_stats = list(
 		STATKEY_STR = 1,
 		STATKEY_INT = 1,
-		STATKEY_WIL = 2,
+		STATKEY_CON = 1,
+		STATKEY_WIL = 3,
 		STATKEY_SPD = 2,
 		STATKEY_PER = 1,
 		STATKEY_LCK = 1
@@ -604,8 +605,8 @@
 
 	subclass_stats = list(
 		STATKEY_STR = 2,
-		STATKEY_CON = 2,
-		STATKEY_WIL = 2,
+		STATKEY_CON = 3,
+		STATKEY_WIL = 3,
 		STATKEY_INT = 2,
 		STATKEY_PER = 2,
 		STATKEY_LCK = 2

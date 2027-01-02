@@ -27,7 +27,7 @@
 	cmode_music = 'sound/music/combat_knight.ogg'
 	advclass_cat_rolls = list (CTAG_MARSHAL = 20)
 
-	job_traits = list(TRAIT_NOBLE, TRAIT_STEELHEARTED, TRAIT_GUARDSMAN, TRAIT_EXPERT_HUNTER)
+	job_traits = list(TRAIT_NOBLE, TRAIT_STEELHEARTED, TRAIT_EXPERT_HUNTER)
 	vice_restrictions = list(/datum/charflaw/mute, /datum/charflaw/unintelligible, /datum/charflaw/wanted) //Needs to use the throat - sometimes
 	job_subclasses = list(
 		/datum/advclass/marshal/classic,
@@ -71,8 +71,8 @@
 		STATKEY_STR = 2,
 		STATKEY_PER = 2,
 		STATKEY_INT = 3,
-		STATKEY_CON = 3,
-		STATKEY_WIL = 1,
+		STATKEY_CON = 4,
+		STATKEY_WIL = 2,
 		STATKEY_SPD = -1,
 	)
 	subclass_skills = list(
@@ -117,12 +117,12 @@
 
 	category_tags = list(CTAG_MARSHAL)
 	traits_applied = list(TRAIT_HEAVYARMOR)
-	subclass_stats = list( //11 statweight, mounted knight stats
+	subclass_stats = list( //13 statweight, mounted knight stats
 		STATKEY_STR = 2,
 		STATKEY_PER = 2,
 		STATKEY_INT = 2,
-		STATKEY_CON = 1,
-		STATKEY_WIL = 2,
+		STATKEY_CON = 2,
+		STATKEY_WIL = 3,
 	)
 	subclass_skills = list(
 		/datum/skill/combat/swords = SKILL_LEVEL_EXPERT,

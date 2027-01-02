@@ -10,13 +10,14 @@
 	maximum_possible_slots = 2 //Ideal role for fraggers. Better to limit it. Powerful like T4 heretic w/ heretical plate armor in that they're a bog-blessed, plate user, w/ orders, riding and expert in most weaponry.
 
 	cmode_music = 'sound/music/cmode/antag/combat_thewall.ogg' // same as new hedgeknight music
-	// Deserter are the knight-equivalence. They get a balanced, straightforward 2 2 3 statspread to endure and overcome.
+	// My name is John Martial and I am Very Good at John Martial.
 	subclass_stats = list(
 		STATKEY_WIL = 3,
 		STATKEY_CON = 2,
 		STATKEY_STR = 2,
 		STATKEY_PER = 2,
-		STATKEY_LCK = 1
+		STATKEY_INT = 2
+		// I want them to match knight so 3 WIL instead of 2. Alas, the john martial joke is mildly ruined.. They have a very straightforward spread with no significant weakness.
 	)
 	subclass_skills = list(
 		/datum/skill/combat/polearms = SKILL_LEVEL_EXPERT,
@@ -170,12 +171,13 @@
 
 	cmode_music = 'sound/music/cmode/antag/combat_cutpurse.ogg' // same as regular bandits
 	// Slightly more rounded. These can be nudged as needed.
+	// Stats need to basically match MAA
 	traits_applied = list(TRAIT_MEDIUMARMOR, TRAIT_BOGWALKER)
 	subclass_stats = list(
 		STATKEY_STR = 2,
-		STATKEY_WIL = 2,
+		STATKEY_WIL = 3,
 		STATKEY_INT = 1,
-		STATKEY_CON = 1,
+		STATKEY_CON = 2,
 		STATKEY_PER = 1,
 	)
 	subclass_skills = list(

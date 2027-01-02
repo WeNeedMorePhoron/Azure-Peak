@@ -9,7 +9,7 @@
 	allowed_sexes = list(MALE, FEMALE)
 	forbidden_races = list(RACES_DESPISED)
 	allowed_ages = list(AGE_ADULT, AGE_MIDDLEAGED)
-	job_traits = list(TRAIT_GUARDSMAN, TRAIT_STEELHEARTED)
+	job_traits = list(TRAIT_STEELHEARTED)
 	tutorial = "Having proven yourself loyal and capable, you are entrusted to defend the town and enforce its laws. \
 				Trained regularly in combat and siege warfare, you deal with threats - both within and without. \
 				Obey your Sergeant-at-Arms, the Marshal, and the Crown. Show the nobles and knights your respect, so that you may earn it in turn. Not as a commoner, but as a soldier.."
@@ -85,10 +85,10 @@
 	category_tags = list(CTAG_MENATARMS)
 	traits_applied = list(TRAIT_MEDIUMARMOR)
 	subclass_stats = list(
-		STATKEY_STR = 2,// seems kinda lame but remember guardsman bonus!!
+		STATKEY_STR = 2,
 		STATKEY_INT = 1,
-		STATKEY_CON = 3, //Like other footman classes their main thing is constitution more so than anything else
-		STATKEY_WIL = 1
+		STATKEY_CON = 4, //Like other footman classes their main thing is constitution more so than anything else
+		STATKEY_WIL = 2
 	)
 	subclass_skills = list(
 		/datum/skill/combat/polearms = SKILL_LEVEL_EXPERT,
@@ -174,9 +174,10 @@
 	//Garrison ranged/speed class. Time to go wild
 	subclass_stats = list(
 		STATKEY_STR = 1, //Xbow
-		STATKEY_SPD = 2,// seems kinda lame but remember guardsman bonus!!
+		STATKEY_SPD = 2,
 		STATKEY_PER = 2,
-		STATKEY_WIL = 1
+		STATKEY_CON = 1,
+		STATKEY_WIL = 2
 	)
 	subclass_skills = list(
 		/datum/skill/combat/maces = SKILL_LEVEL_APPRENTICE,		// Still can have a cudgel.
@@ -280,8 +281,8 @@
 	maximum_possible_slots = 2 //We don't want a horde of these as well there ARE only 2 stables at barracks
 	//Garrison mounted class; charge and charge often.
 	subclass_stats = list(
-		STATKEY_CON = 2,// seems kinda lame but remember guardsman bonus!!
-		STATKEY_WIL = 2,// Your name is speed, and speed is running.
+		STATKEY_CON = 3,
+		STATKEY_WIL = 3,// Your name is speed, and speed is running.
 		STATKEY_STR = 1,
 		STATKEY_INT = 1, // No strength to account for the nominally better weapons. We'll see.
 		STATKEY_PER = 2 //Trackers
@@ -369,8 +370,8 @@
 	traits_applied = list(TRAIT_CIVILIZEDBARBARIAN, TRAIT_BLOOD_RESISTANCE, TRAIT_NOPAINSTUN)//This is surely going to be funny
 	subclass_stats = list(
 		STATKEY_STR = 3,
-		STATKEY_CON = 2,
-		STATKEY_WIL = 2,
+		STATKEY_CON = 3,
+		STATKEY_WIL = 3,
 		STATKEY_INT = -1//Old dungeoneer statspread more or less
 	)
 	subclass_skills = list(
@@ -434,8 +435,8 @@
 	traits_applied = list(TRAIT_STANDARD_BEARER, TRAIT_MEDIUMARMOR)
 	subclass_stats = list(
 		STATKEY_STR = 2, // Wielding the banner gives +3 fortune and +2 Perception, as seen in special.dm
-		STATKEY_CON = 3,
-		STATKEY_WIL = 2 // Flag must never fall.
+		STATKEY_CON = 4,
+		STATKEY_WIL = 3 // Flag must never fall.
 	)
 	subclass_skills = list(
 		/datum/skill/combat/polearms = SKILL_LEVEL_EXPERT, // SWING THAT THING.
@@ -503,7 +504,7 @@
 		playsound(user.loc, 'sound/combat/shieldraise.ogg', 100, FALSE, -1)
 		if(.)
 			for(var/mob/living/carbon/human/L in viewers(7, user))
-				if(HAS_TRAIT(L, TRAIT_GUARDSMAN))
+				if((L.job in GLOB.garrison_positions) || (L.job in GLOB.retinue_positions))
 					to_chat(L, span_monkeyhive("The standard calls out to me!"))
 					L.add_stress(/datum/stressevent/keep_standard_lesser)
 

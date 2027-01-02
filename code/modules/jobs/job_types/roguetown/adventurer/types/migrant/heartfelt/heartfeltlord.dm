@@ -186,7 +186,7 @@
 	if(recruit.dna?.species?.type in list(RACES_HEARTFELT))
 		to_chat(recruiter, span_warning("Heartfelt won't take their kind into its service!"))
 		return FALSE
-	if(HAS_TRAIT(recruit, TRAIT_GUARDSMAN))
+	if((recruit.job in GLOB.garrison_positions) || (recruit.job in GLOB.retinue_positions))
 		to_chat(recruiter, span_warning("They're already part of the Peak's guard! They can't join our cause!"))
 		return FALSE
 	if(HAS_TRAIT(recruit, TRAIT_INQUISITION))
